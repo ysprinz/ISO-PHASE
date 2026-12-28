@@ -4643,9 +4643,29 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
 /// Settings › Appearance: the type, what's shown where, the background and how things move.
 fn settings_appearance(app: &mut App, ui: &mut Ui) {
     settings_section(ui,tr!("signal-deck"),None,None,|ui|{
+        setting_row(ui,tr!("signal-ultra"),Some(tr!("signal-ultra-help")),|ui|{
+            use super::console::horizon::Mode;
+            let (box_r,_)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
+            super::console::marks::draw(ui,box_r.center(),17.,super::console::marks::Mark::Modes,theme::text_dim());
+            let btn=dropdown_button(ui,app.horizon.mode.label(),175.,tr!("signal-ultra"));
+            widgets::menu_popup(&btn).show(|ui|{
+                widgets::menu_body(ui,175.);
+                for mode in [Mode::Adaptive,Mode::Expanded,Mode::Compact] {
+                    if option_row(ui, mode.label(), app.horizon.mode==mode).clicked(){
+                        app.horizon.mode=mode;
+                        app.horizon.pinned=false;
+                        app.horizon.dismiss();
+                        ui.close();
+                    }
+                }
+            });
+        });
+        divider(ui);
+        setting_row(ui,tr!("horizon-delay"),None,|ui|{
+            ui.add(egui::Slider::new(&mut app.horizon.delay,200..=1500).step_by(50.).suffix(" ms"));
+        });
+        divider(ui);
         setting_row(ui,tr!("horizon-art"),Some(tr!("horizon-art-help")),|ui|{
-            let (r, _)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
-            super::console::marks::draw(ui,r.center(),17.,super::console::marks::Mark::Modes,theme::text_dim());
             let mut enabled=!app.flat_bg;
             if toggle(ui,&mut enabled,tr!("horizon-art")).changed(){app.flat_bg=!enabled;}
         });

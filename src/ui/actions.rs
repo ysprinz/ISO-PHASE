@@ -1000,8 +1000,7 @@ impl App {
                 self.queue.sel.clear();
             } else if self.queue_shown() {
                 self.toggle_queue();
-            } else if self.extended_controls {
-                self.extended_controls = false;
+            } else if self.horizon.dismiss() {
                 ctx.memory_mut(|m| { if let Some(id)=m.focused(){m.surrender_focus(id);} });
             } else {
                 self.np_open = false;

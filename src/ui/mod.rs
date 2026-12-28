@@ -1069,7 +1069,7 @@ pub struct App {
     startup_motion: bool,
     startup_at: Option<f64>,
     glyph_pattern: usize,
-    extended_controls: bool,
+    horizon: console::horizon::Horizon,
     dense_matrix: bool,
     archive_mode: usize,
     matrix_power: f32,
@@ -1968,7 +1968,7 @@ impl App {
             bg_brightness: shell::load_factor(get("bg_brightness"), shell::BG_BRIGHTNESS),
             anim_speed: shell::load_anim_speed(get("anim_speed")),
             glyph_pattern: get("glyph_pattern").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
-            extended_controls: false,
+            horizon: console::horizon::Horizon::load(get("horizon_mode"), false, get("horizon_delay")),
             dense_matrix: get("dense_matrix").as_deref()==Some("1"),
             archive_mode: get("archive_mode").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
             matrix_power: shell::load_factor(get("matrix_power"), (0.25, 1.0, 0.25)),
@@ -3463,6 +3463,7 @@ impl eframe::App for App {
             // As wide as it's drawn: the rail's width once collapsed.
             let full_side = shell::sidebar_w(self, &ctx);
             let collapse = shell::sidebar_collapse(self, &ctx);
+            self.full_rate_frame |= collapse > 0. && collapse < 1.;
             let side_w = full_side - (full_side - shell::rail_w(self)) * collapse;
             let side = egui::Panel::left("nav").resizable(false)
                 .exact_size(side_w)
@@ -3485,7 +3486,8 @@ impl eframe::App for App {
             } else {
                 shell::sidebar_resize_settle(self, &ctx);
             }
-            let q = theme::anim_bool(&ctx, "queue-drawer", self.queue_open && !self.np_open, console::motion::DRAWER).min(1.0);
+            let q = theme::anim_bool_soft(&ctx, "queue-drawer", self.queue_open && !self.np_open, console::motion::DRAWER).min(1.0);
+            self.full_rate_frame |= q > 0. && q < 1.;
             if q > 0.01 && screen.width() < 1000.0 {
                 // No room to give it without crushing the page: it floats over that instead,
                 // no wider than its default, since it has no edge to drag narrower here.
@@ -3718,6 +3720,7 @@ impl eframe::App for App {
             self.wheel.stop();
         }
         self.autoscroll.tell(ctx);
+        self.full_rate_frame |= theme::take_transition() && !theme::anim_off() && !self.window_hidden;
         frame_pace(raw, std::mem::take(&mut self.full_rate_frame), self.high_refresh);
     }
 
@@ -3950,6 +3953,8 @@ impl App {
         storage.set_string("queue_width", format!("{:.0}", self.queue_w));
         storage.set_string("bg_speed", format!("{:.2}", self.bg_speed));
         storage.set_string("bg_brightness", format!("{:.2}", self.bg_brightness));
+        storage.set_string("horizon_mode", self.horizon.mode.key().to_owned());
+        storage.set_string("horizon_delay", self.horizon.delay.to_string());
         storage.set_string("anim_speed", shell::save_anim_speed(self.anim_speed));
         storage.set_string("glyph_pattern",self.glyph_pattern.to_string());
 

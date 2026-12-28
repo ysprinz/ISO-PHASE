@@ -598,7 +598,7 @@ pub fn sidebar_w(app: &App, ctx: &egui::Context) -> f32 {
     // width while that's docked (the same room a dragged Up next leaves it).
     let window = ctx.content_rect().width();
     // As far as it's slid out, so the sidebar gives back its room as Up next goes.
-    let q = theme::anim_bool(ctx, "queue-drawer", app.queue_open && !app.np_open, 0.25).min(1.0);
+    let q = theme::anim_bool_soft(ctx, "queue-drawer", app.queue_open && !app.np_open, super::console::motion::DRAWER).min(1.0);
     let queue = if window >= 1000.0 { QUEUE_W.0 * q } else { 0.0 };
     let theme = app.look().app.nav_item.width.unwrap_or(SIDEBAR_W);
     fitted_sidebar_w(dragged_w(app), theme, window - QUEUE_PAGE_MIN - queue)
@@ -648,9 +648,8 @@ pub fn is_rail(app: &App) -> bool {
 
 /// How collapsed the sidebar is, 0 (full) to 1 (icon rail), eased over the toggle.
 pub fn sidebar_collapse(app: &App, ctx: &egui::Context) -> f32 {
-    let t = ctx.animate_bool_with_time(egui::Id::unique("sidebar-collapse"), is_rail(app), 0.28 * theme::speed());
-    // Ease in-out: starts and lands gently in both directions.
-    t * t * (3.0 - 2.0 * t)
+    super::console::motion::spring(ctx, egui::Id::unique("sidebar-collapse"),
+        f32::from(is_rail(app)), 0.26).clamp(0., 1.)
 }
 
 /// Whether the top bar starts with the theme's name for the app. Only beside the rail: the
@@ -688,12 +687,20 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
 /// One layout for both states, so collapsing animates: the panel narrows while icons
 /// and covers keep their column (24 pt from the left) and the labels fade and clip.
 pub fn sidebar(app: &mut App, ui: &mut Ui) {
-    if is_rail(app) && sidebar_collapse(app,ui.ctx())>0.96 && !cfg!(target_os="macos") {
-        super::console::dock(app,ui);
-        return;
-    }
     const ICON_X: f32 = 24.0;
     let t = sidebar_collapse(app, ui.ctx());
+    // Fade the rail away before bringing in navigation text. Keep its center
+    // fixed while the page translates so the buttons don't dart sideways.
+    if !cfg!(target_os="macos") && t > 0.71 {
+        let mut rail = ui.new_child(egui::UiBuilder::new().max_rect(
+            Rect::from_min_size(ui.max_rect().min, vec2((rail_w(app)-28.).min(ui.available_width()),ui.available_height()))));
+        rail.multiply_opacity(((t-0.71)/0.29).clamp(0.,1.));
+        super::console::dock(app,&mut rail);
+        return;
+    }
+    if !cfg!(target_os="macos") {
+        ui.multiply_opacity(((0.71-t)/0.32).clamp(0.,1.));
+    }
     let collapsed = is_rail(app);
     let rail_w = rail_w(app);
     let item = app.look().app.nav_item.clone();
@@ -762,7 +769,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         // A label too long for a narrowed sidebar ends in "…", in full on hover while it's
         // open all the way.
         let x0 = rect.left();
-        let room = rect.right() - item.side_margin - 8.0 - (x0 + 48.0 + item.slide);
+        let room = full_w - item.side_margin - 56.0 - item.slide;
         let font = if selected { theme::semibold(15.0) } else { theme::regular(15.0) };
         // Cut at its logical end in a right-to-left language too.
         let text = widgets::galley_based(ui, label, font, Color32::PLACEHOLDER, room, widgets::ui_base());
@@ -1328,9 +1335,12 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             });
         }
         let origin=top+vec2(if back.is_positive(){46.0}else{0.0},0.0);
-        if is_rail(app) && sidebar_collapse(app,ui.ctx()) > 0.96 && right-origin.x>260.0 {
+        let rail_amount = sidebar_collapse(app,ui.ctx());
+        if rail_amount > 0.71 && !cfg!(target_os="macos") && right-origin.x>260.0 {
+            let brand_alpha = ((rail_amount - 0.71) / 0.29).clamp(0.,1.);
             let area=Rect::from_min_size(origin-vec2(0.0,12.0),vec2(124.0,24.0));
             let mut brand=ui.new_child(egui::UiBuilder::new().max_rect(area));
+            brand.multiply_opacity(brand_alpha);
             logo_name(&mut brand,tb,app.accent_color());
             let home=super::console::hit(ui,area,id.with("brand"),crate::tr!("settings-home"));
             if home.clicked(){app.actions.push(Action::Go(Page::Home));}
@@ -1343,7 +1353,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                     Page::Artist(_)=>crate::tr!("ui-artist"),Page::Album(_)=>crate::tr!("ui-album"),
                     Page::Playlist(_)=>crate::tr!("transfer-playlist"),Page::Search(_)=>crate::tr!("settings-search"),
                     _=>crate::tr!("nav-explore")};
-                ui.painter().text(origin+vec2(138.0,0.0),Align2::LEFT_CENTER,label.to_uppercase(),egui::FontId::monospace(12.0),theme::text_dim());
+                ui.painter().text(origin+vec2(138.0,0.0),Align2::LEFT_CENTER,label.to_uppercase(),egui::FontId::monospace(12.0),theme::with_alpha(theme::text_dim(),brand_alpha));
             }
         }
         if super::console::round(ui,pos2(right-18.0,r.center().y),34.0,icon::SEARCH,crate::tr!("settings-search"),id.with("search"),false){app.search_refocus=true;}
@@ -1995,7 +2005,14 @@ pub fn floating_bar(app: &mut App, ui: &mut Ui, slot: Rect, now: f64) {
     let r = floating_rect(look, slot);
     let radius = look.chrome.bar_radius.min(r.height() / 2.0);
     // Takes the pointer from the page under it, also between the buttons.
-    if super::console::deck(app,ui,r,now){return;}
+    // CHROMA is always a dark surface, including on light library pages.
+    let light = theme::set_mode(ui.ctx(),false);
+    let drawn = super::console::deck(app,ui,r,now);
+    theme::set_mode(ui.ctx(),light);
+    if drawn { return; }
+    let r = if app.current().is_none() && app.queue.entries.is_empty() && !app.buffering {
+        Rect::from_center_size(r.center_bottom()-vec2(0.,30.),vec2(334_f32.min(r.width()),60.))
+    } else { r };
     ui.interact(r, ui.scope_id().with("bar-back"), Sense::click());
     let [sy, sb, sa] = look.chrome.bar_shadow.unwrap_or([0.0, 24.0, 0.45]);
     widgets::soft_shadow(ui, r.translate(vec2(0.0, sy)), radius, sb, sa);

@@ -1,4 +1,5 @@
 //! Spatial primitives shared by the workspace, archive and player.
+mod chroma;
 pub(super) mod horizon;
 pub(super) mod marks;
 pub(super) mod motion;
@@ -89,7 +90,9 @@ pub(super) fn dock(app: &mut App, ui: &mut Ui) {
         (icon::SETTINGS, crate::tr!("settings-title"), Page::Settings),
     ];
     let size = ((r.height() - 92.0) / 8.0).clamp(26.0, 52.0);
-    let top = (r.center().y - 4.0 * size).max(r.top() + 46.0);
+    let middle = ui.ctx().content_rect().center().y;
+    let size = size.min(((middle - r.top() - 48.).min(r.bottom() - middle - 8.) / 4.).max(25.));
+    let top = middle - size * 4.;
     let body = Rect::from_center_size(
         pos2(c, top + size * 4.0),
         vec2(size + 10.0, 8.0 * size + 14.0),
@@ -468,7 +471,7 @@ pub(super) fn idle(app: &mut App, ui: &Ui, r: Rect) {
 
 /// The transport morph uses two touching trapezoids at rest and two bars while playing.
 fn play_face(ui: &Ui, c: Pos2, r: f32, t: f32) {
-    let ink = theme::on_text();
+    let ink = Color32::from_gray(22);
     let p = ui.painter();
     let point = |x: f32, y: f32| c + vec2(x, y) * r;
     for (l, r, h, k) in [
@@ -537,7 +540,7 @@ fn shuffle(app: &mut App) {
 }
 fn song_title(ui: &Ui, rect: Rect, title: &str, hovered: bool, id: egui::Id) {
     let font = theme::semibold(14.);
-    let ink = theme::text();
+    let ink = chroma::IVORY;
     if !hovered || theme::anim_off() || theme::motion_amount() == 0. {
         ui.data_mut(|d| d.remove::<f64>(id));
         widgets::text_at(ui, rect.min, title, font, ink, rect.width());
@@ -569,7 +572,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         return false;
     }
     let id = ui.scope_id().with("transport-deck");
-    if app.extended_controls {
+    if app.horizon.extended {
         super::shell::player_bar(app, ui, now);
         let close = Rect::from_center_size(pos2(r.center().x, r.top() + 7.), vec2(48., 14.));
         let b = hit(ui, close, id.with("less"), crate::tr!("signal-compact"))
@@ -577,39 +580,78 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         ui.painter()
             .rect_filled(close.shrink2(vec2(4., 5.)), 2., theme::glass(0.44));
         if b.clicked() {
-            app.extended_controls = false;
+            app.horizon.extended = false;
         }
         return true;
     }
     let slot = r;
     let compact = slot.width() < 810.;
     let narrow = slot.width() < 620.;
-    horizon::paint(ui, r);
+    let (r, open) = app
+        .horizon
+        .surface(ui, slot, now, app.queue_shown(), app.seek_drag.is_some());
+    let reveal = ((open - 0.53) / 0.47).clamp(0., 1.);
+    let reveal = reveal * reveal * (3. - 2. * reveal);
+    app.full_rate_frame |= open > 0. && open < 1.;
+    let mut chroma = std::mem::take(&mut app.horizon.chroma);
+    let palette = chroma.palette(&t.id, app.cover_colours(), now, ui);
+    app.horizon.chroma = chroma;
+    chroma::paint(ui, r, open, palette);
     ui.interact(r, id.with("surface"), Sense::hover());
     let a = app.accent_color();
-    let mid = r.center() - vec2(0., 10.);
+    let mid = r.center() - vec2(0., 10. * open);
     let gap = if narrow {
         32.
     } else {
         (slot.width() * 0.048).clamp(36., 48.)
     };
     let transport = mid.x + if narrow { slot.width() * 0.08 } else { 0. };
-    let heart = !narrow;
+    let heart = !narrow && reveal > 0.;
     let expanded_end = transport - gap * (if compact { 1. } else { 2. }) - 26.;
+    let primary_x = egui::lerp((r.right() - chroma::OFFSET)..=transport, open);
     let song_area = Rect::from_min_max(
         r.min + vec2(4., 2.),
-        pos2(expanded_end - if narrow { 0. } else { 37. }, mid.y + 23.),
+        pos2(
+            egui::lerp(
+                (primary_x - 28.)..=(expanded_end - if narrow { 0. } else { 37. }),
+                open,
+            ),
+            mid.y + 23.,
+        ),
     );
-    let song = hit(ui, song_area, id.with("song"), &t.title);
+    let song = hit(
+        ui,
+        song_area,
+        id.with("song"),
+        if open < 0.95 {
+            crate::tr!("horizon-expand")
+        } else {
+            &t.title
+        },
+    );
     let side = 44.;
-    let art = Rect::from_center_size(pos2(r.left() + 12. + side / 2., mid.y), Vec2::splat(side));
+    let art = Rect::from_center_size(
+        pos2(r.left() + 8. + 4. * open + side / 2., mid.y),
+        Vec2::splat(side),
+    );
     let stamp = ui.ctx().cumulative_frame_nr();
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("dock-art"), (stamp, art)));
     super::cover_fade::show(ui, "deck-song", &t, |ui, t| {
-        widgets::paint_song_cover_shown(ui, art, t, 5., (side * ui.ctx().pixels_per_point()) as u32)
+        widgets::paint_song_cover_shown(
+            ui,
+            art,
+            t,
+            22. - 17. * open,
+            (44. * ui.ctx().pixels_per_point()) as u32,
+        )
     });
     if song.clicked() {
-        app.actions.push(Action::OpenNowPlaying(!app.np_open));
+        if open < 0.95 {
+            app.horizon.expand();
+            ui.ctx().request_repaint();
+        } else {
+            app.actions.push(Action::OpenNowPlaying(!app.np_open));
+        }
     }
     super::bar_swipe::swipe(app, ui.ctx(), song_area, "bar", None);
     let at = pos2(art.right() + 11., mid.y - 18.);
@@ -630,12 +672,13 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         at + vec2(0., 20.),
         &t.artist_line(),
         theme::regular(12.),
-        theme::text_dim(),
+        Color32::from_gray(215),
         width,
     );
     ui.set_opacity(opacity);
     let liked = app.heard_liked();
     if heart {
+        ui.set_opacity(opacity * reveal);
         let c = pos2(expanded_end - 18., mid.y);
         let label = if liked {
             crate::tr!("ui-unlike")
@@ -709,9 +752,24 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         if compact && (i == 0 || i == 4) {
             continue;
         }
-        let c = pos2(transport + (i as f32 - 2.) * gap, y);
+        let main = i == 2;
+        if !main && reveal == 0. {
+            continue;
+        }
+        ui.set_opacity(if main { opacity } else { opacity * reveal });
+        let c = pos2(
+            match i {
+                2 => primary_x,
+                3 => egui::lerp((r.right() - 26.)..=(transport + gap), open),
+                _ => transport + (i as f32 - 2.) * gap,
+            },
+            y,
+        );
         let b = if i == 2 {
-            let radius = if narrow { 16. } else { 19. };
+            let radius = egui::lerp(15.5..=if narrow { 16. } else { 19. }, open);
+            if open < 0.68 {
+                chroma::orbit(app, ui, c, &t, palette[2], 1. - (open / 0.68).clamp(0., 1.));
+            }
             let b = hit(
                 ui,
                 Rect::from_center_size(c, Vec2::splat(radius * 2.)),
@@ -723,33 +781,50 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
                 ui.ctx(),
                 id.with("down"),
                 b.is_pointer_button_down_on(),
-                motion::PRESS,
+                0.1,
             );
             let radius = radius - 1.6 * down * theme::motion_amount();
-            ui.painter().circle_filled(c, radius, theme::text());
-            play_face(
-                ui,
-                c,
-                radius,
-                motion::spring(
-                    ui.ctx(),
-                    id.with("playing"),
-                    f32::from(playing),
-                    motion::PRECISION,
-                )
-                .clamp(0., 1.),
-            );
-            if app.buffering {
-                egui::Spinner::new()
-                    .size(radius * 2. + 4.)
-                    .color(a)
-                    .paint_at(ui, Rect::from_center_size(c, Vec2::splat(radius * 2. + 4.)));
+            ui.painter().circle_filled(c, radius, chroma::IVORY);
+            if !app.buffering {
+                play_face(
+                    ui,
+                    c,
+                    radius,
+                    motion::spring(
+                        ui.ctx(),
+                        id.with("playing"),
+                        f32::from(playing),
+                        motion::PRECISION,
+                    )
+                    .clamp(0., 1.),
+                );
+            } else {
+                for i in 0..3 {
+                    let phase = if theme::anim_off() {
+                        1.
+                    } else {
+                        0.62 + 0.36 * (now as f32 * 8. - i as f32 * 1.5).sin()
+                    };
+                    ui.painter().circle_filled(
+                        c + vec2((i as f32 - 1.) * 5., 0.),
+                        1.8,
+                        theme::with_alpha(Color32::BLACK, phase),
+                    );
+                }
+                if !theme::anim_off() {
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(50));
+                }
             }
             b
         } else {
             secondary(ui, c, id.with(i), g, label, on, a)
         };
-        if b.clicked() {
+        if b.clicked()
+            && (i != 2
+                || b.interact_pointer_pos()
+                    .is_none_or(|p| p.distance(c) <= 16. + 4. * open))
+        {
             match i {
                 0 => shuffle(app),
                 1 => app.prev(),
@@ -764,12 +839,16 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     }
     ui.set_opacity(opacity);
     let times = super::nowplaying::song_times(app, &t);
+    if reveal <= 0. {
+        return true;
+    }
     let inset = if times.1 >= 3600. { 73. } else { 58. };
     let line = Rect::from_center_size(
         pos2(r.center().x, r.bottom() - 15.),
         vec2((r.width() - 2. * inset).max(10.), 20.),
     );
-    super::nowplaying::precision_line(app, ui, line, id.with("seek"), times, a);
+    super::nowplaying::precision_line(app, ui, line, id.with("seek"), times, a, reveal);
+    ui.set_opacity(opacity * reveal);
     for (x, sec) in [
         (r.left() + inset * 0.5, times.0),
         (r.right() - inset * 0.5, times.1),
@@ -792,9 +871,29 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         super::instrument::volume_dial(
             app,
             ui,
-            end - vec2(gap * if compact { 2.4 } else { 4.35 }, 0.),
+            end - vec2(gap * if compact { 2.4 } else { 5.35 }, 0.),
             21.,
         );
+    }
+    if !compact && app.horizon.mode != horizon::Mode::Expanded {
+        let pinned = app.horizon.pinned;
+        if secondary(
+            ui,
+            end - vec2(4. * gap, 0.),
+            id.with("pin"),
+            if pinned { icon::PIN_OFF } else { icon::PIN },
+            if pinned {
+                crate::tr!("horizon-unpin")
+            } else {
+                crate::tr!("horizon-pin")
+            },
+            pinned,
+            a,
+        )
+        .clicked()
+        {
+            app.horizon.pinned = !pinned;
+        }
     }
     if !narrow {
         let output = secondary(
@@ -897,6 +996,11 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
                     app.audio.set_volume(v);
                 }
             });
+            if app.horizon.mode != horizon::Mode::Expanded
+                && widgets::menu_choice(ui, crate::tr!("horizon-pin"), app.horizon.pinned)
+            {
+                app.horizon.pinned = !app.horizon.pinned;
+            }
             if narrow
                 && widgets::menu_choice(ui, crate::tr!("ui-like-song"), liked)
                 && let Some(act) = app.heard_like_action(!liked)
@@ -904,7 +1008,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
                 app.actions.push(act);
             }
             if widgets::menu_action(ui, Some(icon::HEADPHONES), crate::tr!("signal-advanced")) {
-                app.extended_controls = true;
+                app.horizon.extended = true;
             }
             widgets::menu_divider(ui);
             widgets::song_menu(ui, &t, None, liked, None, None, &mut app.actions);

@@ -165,8 +165,17 @@ signal-wave = Wave
 signal-density = Dense matrix
 
 signal-deck = Playback appearance
+signal-ultra = CHROMA · Horizon
+signal-ultra-help = Hover the title to expand. Drag the orbit to seek or click its center to play.
+horizon-adaptive = Adaptive
+horizon-expanded = Always expanded
+horizon-compact = Compact
+horizon-pin = Pin player
+horizon-unpin = Unpin player
+horizon-delay = Collapse delay
 horizon-art = Artwork backgrounds
 horizon-art-help = Match Discover and Studio to the current cover.
+horizon-expand = Expand player
 signal-version = ISO PHASE · Version 3.0 — Horizon
 signal-about = An independently redesigned audio experience built upon Aeri.
 signal-upstream = Based on Aeri.

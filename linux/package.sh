@@ -10,7 +10,7 @@ trap 'rm -rf -- "$stage"' EXIT
 pkg=$stage/$name
 mkdir -p "$pkg/licenses" "$pkg/docs" "$pkg/assets"
 install -m755 "$bin" "$pkg/ytm-rs"
-install -m755 linux/{iso-phase,update.sh} "$pkg"
+install -m755 linux/{iso-phase,render.sh,update.sh} "$pkg"
 cp assets/iso-phase/png/256.png "$pkg/icon.png"
 cp -R assets/iso-phase "$pkg/assets/"
 cp -R docs/images "$pkg/docs/"

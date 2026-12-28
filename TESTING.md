@@ -107,3 +107,9 @@ The Linux release uses the following resource-conscious Cargo settings after two
 ```sh
 CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1 cargo build --locked --release -j 2
 ```
+
+## CHROMA and NVIDIA PRIME
+
+The 328 × 60 CHROMA revision passed 2,353 Rust tests with 55 ignored. A scripted 1440 × 900 session exercised radial seeking, play/pause, a track change, Horizon expansion, sidebar toggling and resizing. With software rendering on headless Weston, the median interval between buffer submissions in one optimized run was 35.93 ms compared with 37.42 ms in the earlier build. This measures the scripted workload, including idle periods.
+
+On Hyprland, a separate PRIME check used a GeForce RTX 3050 Laptop GPU with driver 620.85.02. Both the optimized and debug windows displayed content. The live player reported NVIDIA OpenGL and appeared in `nvidia-smi`. This verifies device selection and visible output, not sustained frame rate. With NVIDIA device nodes unavailable, the launcher selected Mesa software rendering. To reproduce, use the [renderer settings](README.md#nvidia-prime-offload) and check the live launcher's `player.log` for the latest `gl:` line after each restart.

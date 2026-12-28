@@ -15,7 +15,7 @@ The variable TTFs are embedded in the executable. The native font loader supplie
 
 ## Components
 
-The [phase symbol](BRAND.md) sits beside a bold wordmark. Horizon fills the 84 px transport slot. The open sidebar owns the brand. The header takes over when the sidebar becomes a rail. Narrow layouts move secondary actions into More. Below 405 px of available player width, during phone playback or with tempo controls open, the existing responsive transport takes over. The empty state offers search.
+The [phase symbol](BRAND.md) sits beside a bold wordmark. CHROMA grows from a 328 × 60 px capsule with circular artwork and a 60-tick Precision Orbit into the 84 px transport slot. The open sidebar owns the brand. The header takes over when the sidebar becomes a rail. Narrow layouts move secondary actions into More. Below 405 px of available player width, during phone playback or with tempo controls open, the existing responsive transport takes over. The empty state offers search.
 
 The seven [SVG marks](assets/signal/) use a 24-unit view box. Native equivalents in [marks.rs](src/ui/console/marks.rs) draw without SVG decoding in the frame loop. Retain the bundled Lucide glyphs for common actions.
 

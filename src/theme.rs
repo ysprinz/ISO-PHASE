@@ -934,9 +934,41 @@ fn egui_timings(s: &mut egui::Style) {
     s.scroll_animation = egui::style::ScrollAnimation { points_per_second: d.points_per_second * k, duration: egui::Rangef::new(d.duration.min / k, d.duration.max / k) };
 }
 
+// Lift the idle frame cap only while a transition is approaching its target.
+// This never schedules a frame of its own. egui owns the repaint deadline.
+thread_local! {
+    static TRANSITION_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub fn take_transition() -> bool {
+    TRANSITION_ACTIVE.replace(false)
+}
+
+fn track_motion(value: f32, target: f32) -> f32 {
+    if (target - value).abs() > 0.0001 {
+        TRANSITION_ACTIVE.set(true);
+    }
+    value
+}
+
+fn progress(ctx: &egui::Context, id: egui::Id, on: bool, seconds: f32) -> f32 {
+    track_motion(ctx.animate_bool_with_time(id, on, seconds), f32::from(on))
+}
+
+#[test]
+fn resting_controls_do_not_lift_the_frame_cap() {
+    take_transition();
+    track_motion(1., 1.);
+    assert!(!take_transition());
+    track_motion(0.4, 1.);
+    track_motion(0., 0.);
+    assert!(take_transition());
+    assert!(!take_transition());
+}
+
 /// Animate toward `target` (eased), keyed by `id`. Requests repaints while moving.
 pub fn anim(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, target: f32, secs: f32) -> f32 {
-    ctx.animate_value_with_time(egui::Id::unique(id), target, secs * speed() * fade())
+    track_motion(ctx.animate_value_with_time(egui::Id::unique(id), target, secs * speed() * fade()), target)
 }
 
 pub fn anim_bool(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, on: bool, secs: f32) -> f32 {
@@ -945,29 +977,29 @@ pub fn anim_bool(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug
 
 /// [`anim_bool`] uneased: a fade that leaves at once rather than lingering on the way out.
 pub fn anim_bool_linear(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, on: bool, secs: f32) -> f32 {
-    ctx.animate_bool_with_time(egui::Id::unique(id), on, secs * speed() * fade())
+    progress(ctx, egui::Id::unique(id), on, secs * speed() * fade())
 }
 
 /// [`anim_bool`] eased in and out, never overshooting: for a slow, gentle change such as a dimming.
 pub fn anim_bool_soft(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, on: bool, secs: f32) -> f32 {
-    ease_in_out(ctx.animate_bool_with_time(egui::Id::unique(id), on, secs * speed() * fade()))
+    ease_in_out(progress(ctx, egui::Id::unique(id), on, secs * speed() * fade()))
 }
 
 /// [`anim_bool`] for a fade the song's timing starts (a lyric line lighting up), which
 /// Animation speed leaves alone as it does the lyrics.
 pub fn anim_bool_song(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, on: bool, secs: f32) -> f32 {
-    eased(ctx.animate_bool_with_time(egui::Id::unique(id), on, secs * SPEED * fade()))
+    eased(progress(ctx, egui::Id::unique(id), on, secs * SPEED * fade()))
 }
 
 /// [`anim`] for a change the song's timing starts (the credits brightening once the last line
 /// is sung), left alone by Animation speed like [`anim_bool_song`].
 pub fn anim_song(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, target: f32, secs: f32) -> f32 {
-    ctx.animate_value_with_time(egui::Id::unique(id), target, secs * SPEED * fade())
+    track_motion(ctx.animate_value_with_time(egui::Id::unique(id), target, secs * SPEED * fade()), target)
 }
 
 /// [`anim_bool`] for a transition whose length the theme sets itself, so `ui_fade_secs` leaves it alone.
 pub fn anim_bool_timed(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, on: bool, secs: f32) -> f32 {
-    eased(ctx.animate_bool_with_time(egui::Id::unique(id), on, secs * speed()))
+    eased(progress(ctx, egui::Id::unique(id), on, secs * speed()))
 }
 
 fn eased(t: f32) -> f32 {

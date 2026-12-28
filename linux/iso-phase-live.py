@@ -98,16 +98,12 @@ def main():
         install(revision())
         return
     env = dict(os.environ, SIGNAL_FREQUENCY="1", YTM_DATA_DIR=str(DATA))
-    if os.getenv("ISO_PHASE_GPU", os.getenv("SIGNAL_GPU")) != "1":
-        env["LIBGL_ALWAYS_SOFTWARE"] = "1"
-        mesa = Path("/usr/share/glvnd/egl_vendor.d/50_mesa.json")
-        if mesa.exists():
-            env["__EGL_VENDOR_LIBRARY_FILENAMES"] = str(mesa)
+    command = ["/bin/sh", str(ROOT / "linux/render.sh"), str(APP)]
     lock = (CACHE / "watch.lock").open("a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        os.execve(APP, [str(APP)], env)
+        os.execve(command[0], command, env)
     last = STAMP.read_text() if STAMP.exists() else ""
     if not APP.exists():
         last = revision()
@@ -118,7 +114,7 @@ def main():
         env["YTM_FREQUENCY_RELOAD"] = str(marker)
         while True:
             with (CACHE / "player.log").open("a") as log:
-                child = subprocess.Popen([str(APP)], env=env, cwd=ROOT, stdout=log, stderr=log)
+                child = subprocess.Popen(command, env=env, cwd=ROOT, stdout=log, stderr=log)
             place_window(child)
             while child.poll() is None:
                 time.sleep(1.5)

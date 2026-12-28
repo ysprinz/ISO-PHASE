@@ -2017,14 +2017,14 @@ const WAVE_H: f32 = 24.0;
 /// A seek bar on dark, its line through the middle of `hit`, filled in `fill`, thickening
 /// with a knob and the time under the pointer above it while pointed at or dragged.
 pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (pos, total): (f32, f32), fill: Color32) -> egui::Response {
-    seek_surface(app,ui,hit,id,(pos,total),fill,false)
+    seek_surface(app,ui,hit,id,(pos,total),fill,None)
 }
 
-pub(super) fn precision_line(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,times:(f32,f32),fill:Color32)->egui::Response {
-    seek_surface(app,ui,hit,id,times,fill,true)
+pub(super) fn precision_line(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,times:(f32,f32),fill:Color32,open:f32)->egui::Response {
+    seek_surface(app,ui,hit,id,times,fill,Some(open))
 }
 
-fn seek_surface(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,(pos,total):(f32,f32),fill:Color32,horizon:bool)->egui::Response {
+fn seek_surface(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,(pos,total):(f32,f32),fill:Color32,horizon:Option<f32>)->egui::Response {
     let line_y = hit.center().y;
     let seek = ui.interact(hit, id, Sense::click_and_drag());
     let seek = if total > 0.0 { seek.on_hover_cursor(egui::CursorIcon::PointingHand) } else { seek };
@@ -2038,9 +2038,9 @@ fn seek_surface(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,(pos,total):(f32,f3
         seek.interact_pointer_pos().map_or(frac,|p|((p.x-hit.left())/hit.width()).clamp(0.,1.))
     }else{frac};
     let filled = Rect::from_min_size(track_r.min, vec2(track_r.width() * frac, thick));
-    if horizon {
+    if let Some(open) = horizon {
         let needle = seek.hover_pos().filter(|_| total > 0.).map_or(frac, |p| ((p.x-hit.left())/hit.width()).clamp(0.,1.));
-        super::console::horizon::ticks(ui,track_r,needle,lit);
+        super::console::horizon::ticks(ui,track_r,needle,open,lit);
     } else {
     let rest = theme::glass(0.25);
     // The song's shape grows out of the line once it's known, and takes its place.
@@ -2073,7 +2073,7 @@ fn seek_surface(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,(pos,total):(f32,f3
     super::ab_loop::paint_loop(app, ui, track_r, total, pos, thick / 2.0, Color32::WHITE);
     super::ab_loop::loop_menu(app, ui, &seek, track_r, total, pos);
     if lit > 0.0 && total > 0.0 {
-        if !horizon{ui.painter().circle_filled(pos2(filled.right(), line_y), 6.5 * lit, fill);}
+        if horizon.is_none(){ui.painter().circle_filled(pos2(filled.right(), line_y), 6.5 * lit, fill);}
         if let Some(p) = seek.hover_pos() {
             let t = ((p.x - track_r.left()) / track_r.width()).clamp(0.0, 1.0) * total;
             let g = widgets::time_galley(ui, &super::fmt_time(t as u32), theme::semibold(12.0), Color32::WHITE);

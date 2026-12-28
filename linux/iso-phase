@@ -12,10 +12,4 @@ if [ ! -d "$profile" ] && [ -d "$data/signal-2-preview" ]; then
     profile="$data/signal-2-preview"
 fi
 export YTM_DATA_DIR="${YTM_DATA_DIR:-$profile}"
-if [ "${ISO_PHASE_GPU:-${SIGNAL_GPU:-0}}" != 1 ]; then
-    export LIBGL_ALWAYS_SOFTWARE=1
-    if [ -r /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then
-        export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-    fi
-fi
-exec ./ytm-rs "$@"
+exec /bin/sh ./render.sh ./ytm-rs "$@"
