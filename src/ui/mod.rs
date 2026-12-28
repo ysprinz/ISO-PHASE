@@ -2883,6 +2883,19 @@ impl eframe::App for App {
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         pace::frame(ctx);
+        #[cfg(all(debug_assertions, target_os = "linux"))]
+        if crate::frequency() && !self.exiting && !self.playing()
+            && let Some(marker) = dev_var("YTM_FREQUENCY_RELOAD")
+        {
+            // One check a second while idle. The launcher owns the private marker.
+            let tick = ctx.input(|i| i.time.floor() as u64);
+            let id = egui::Id::unique("frequency-reload");
+            if ctx.data(|d| d.get_temp::<u64>(id)) != Some(tick) {
+                ctx.data_mut(|d| d.insert_temp(id, tick));
+                if std::path::Path::new(marker).is_file() { self.quit(ctx); }
+            }
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
         // Before anything is timed this frame: toasts and the recognize window expire here.
         theme::set_anim_speed(ctx, self.anim_speed);
         theme::set_motion_amount(self.motion_amount);

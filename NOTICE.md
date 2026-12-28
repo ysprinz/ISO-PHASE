@@ -34,3 +34,5 @@ The seven SIGNAL SVG marks and equivalent native polylines are original addition
 - Japanese romanization reads lyrics with [Lindera](https://github.com/lindera/lindera) and the IPADIC dictionary, with words from [UniDic](https://clrd.ninjal.ac.jp/unidic/) (BSD license) that IPADIC doesn't have.
 - Fonts: Inter, DM Sans, Google Sans Flex, Figtree and Instrument Sans (SIL OFL 1.1). Icons: Lucide.
 
+
+The Frequency logo is an AI-generated project graphic created with OpenAI image generation. The PNG, multi-size ICO and small badge are included with the project.

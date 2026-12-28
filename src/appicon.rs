@@ -32,6 +32,7 @@ pub const CLASSIC: &str = "classic";
 
 pub static ALL: &[Variant] = &[
     Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: include_bytes!("../assets/icon/icon.ico"), badge: include_bytes!("../site/badge/classic.png") },
+    variant!("frequency", || "Frequency"),
     variant!("official", || "YT Music"),
     variant!("smilering", || crate::tr!("settings-app-icon-smile-ring")),
     variant!("gear", || crate::tr!("settings-app-icon-rust-gear")),
@@ -59,6 +60,9 @@ impl Variant {
     }
 
     pub fn badge_url(&self) -> String {
+        if self.id == "frequency" {
+            return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/frequency.png?v=1".to_owned();
+        }
         format!("{BADGE_BASE}{}.png?v={BADGE_VERSION}", self.id)
     }
 
@@ -179,6 +183,7 @@ fn ico_entries(ico: &'static [u8]) -> Vec<(u32, &'static [u8])> {
 
 pub fn load(data_dir: &Path) -> &'static str {
     let id = std::fs::read_to_string(data_dir.join("app_icon")).unwrap_or_default();
+    if id.trim().is_empty() && crate::frequency() { return "frequency"; }
     get(id.trim()).id
 }
 
@@ -899,6 +904,15 @@ mod desktop {
             .filter(|p| p.is_absolute())
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
         let Some(data_home) = data_home else { return Ok(0) };
+        if crate::frequency() {
+            // A separate desktop ID keeps changes away from other installed clients.
+            let icon = data_home.join("icons/hicolor/256x256/apps/io.github.ysprinz.Frequency.png");
+            if !launch || !icon.exists() {
+                if let Some(parent) = icon.parent() { std::fs::create_dir_all(parent)?; }
+                std::fs::write(icon, v.png())?;
+            }
+            return Ok(1);
+        }
         let apps = data_home.join("applications");
         if crate::update::appimage() {
             let Some(image) = std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_absolute()) else { return Ok(0) };

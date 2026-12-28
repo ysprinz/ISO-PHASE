@@ -1,3 +1,5 @@
+<img src="assets/icon/frequency.png" width="116" alt="Frequency logo">
+
 # SIGNAL v2.1 — Refined Frequency
 
 A native desktop music player for Linux. Tune Discover by mood, inspect the queue, switch between Studio, Immersive and timed lyrics, or use the floating mini player.
@@ -16,6 +18,22 @@ cd signal-2.1.0-linux-x86_64
 ```
 
 The portable build uses system libraries for GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa on Fedora 45. Other distributions may need to build from source. The launcher uses software rendering by default. Try `SIGNAL_GPU=1 ./signal` to use your system graphics settings. The 2.1 profile is separate from the earlier preview.
+
+## Frequency · live Linux launcher
+
+Frequency is the local development edition of SIGNAL. Its icon combines a vinyl record, a waveform F and a red position marker. The desktop launcher uses a separate data profile and leaves other installed music players alone.
+
+After installing the build dependencies below, run these commands in a trusted checkout with Python 3, ImageMagick and desktop-file-utils installed.
+
+```sh
+CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --config 'profile.dev.package."*".opt-level=0'
+./linux/install-frequency.sh
+gtk-launch io.github.ysprinz.Frequency
+```
+
+Keep the checkout in place. While Frequency is running, saved changes under `src`, `assets`, `locales` and `site/badge`, or to the Cargo manifests and build script, trigger a locked offline build. New code runs automatically after a successful build. The app waits for playback to pause before closing and reopening. A failed build leaves the previous version running. Only use this mode with source you trust. No remote polling or automatic Git pushes occur.
+
+The launcher and desktop entry are installed for the current user. The log is under `$XDG_CACHE_HOME/signal-frequency/build.log` (normally `~/.cache/signal-frequency/build.log`). Settings live under `$XDG_DATA_HOME/signal-frequency`. Override the default software rendering with `SIGNAL_GPU=1`.
 
 ## Local development
 
