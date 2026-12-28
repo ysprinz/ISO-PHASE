@@ -110,7 +110,6 @@ ui-all-downloaded = Alle nummers staan op deze computer
 ui-export-playlist = Exporteren
 ui-all-episodes-downloaded = Alle afleveringen staan op deze computer
 ui-keep-downloaded = Gedownload houden
-ui-mini-shortcut = Minispeler (Ctrl+M)
 ui-back-normal = Normale snelheid
 ui-find-list = Zoeken in deze lijst
 ui-find-count = { $found } van { $total }

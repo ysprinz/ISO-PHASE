@@ -60,7 +60,6 @@ enum Act {
     Like,
     Lyrics,
     Queue,
-    Mini,
     FullScreen,
     Jam,
     NewPlaylist,
@@ -83,7 +82,7 @@ impl Act {
     fn changes_things(self) -> bool {
         !matches!(
             self,
-            Self::Lyrics | Self::Queue | Self::Mini | Self::FullScreen | Self::NewPlaylist | Self::AddToPlaylist | Self::Artist | Self::Album | Self::CopyLink | Self::SongInfo
+            Self::Lyrics | Self::Queue | Self::FullScreen | Self::NewPlaylist | Self::AddToPlaylist | Self::Artist | Self::Album | Self::CopyLink | Self::SongInfo
         )
     }
 }
@@ -194,9 +193,9 @@ struct Entry {
 /// Settings' categories and sections, by their titles. One named as its category opens
 /// that; any other is looked for with Settings' own search.
 /// As Settings titles them, in this run's language: a search for one finds it there.
-fn sections() -> [(&'static str, SettingsTab); 36] {
+fn sections() -> [(&'static str, SettingsTab); 35] {
     use SettingsTab::*;
-    let mut all = [("", General); 36];
+    let mut all = [("", General); 35];
     // Each category as itself, then the sections that aren't named as theirs.
     for (slot, tab) in all.iter_mut().zip(SettingsTab::ALL) {
         *slot = (tab.label(), tab);
@@ -332,7 +331,6 @@ fn entries(app: &App) -> Vec<Entry> {
     };
     add(Group::Actions, act(Act::Repeat), label, "", glyph);
     add(Group::Actions, act(Act::Queue), if app.queue_shown() { crate::tr!("player-hide-queue") } else { crate::tr!("player-show-queue") }, "Q", icon::LIST_MUSIC);
-    add(Group::Actions, act(Act::Mini), crate::tr!("settings-mini-player"), "Ctrl + M", icon::PICTURE_IN_PICTURE);
     let jam = match (app.jam.active(), app.jam.is_host()) {
         (false, _) => crate::tr!("jam-start"),
         (true, true) => crate::tr!("jam-end"),
@@ -781,7 +779,6 @@ fn run_command(app: &mut App, ctx: &egui::Context, cmd: Command) {
             }
             Act::Lyrics => app.toggle_lyrics(),
             Act::Queue => app.toggle_queue(),
-            Act::Mini => app.actions.push(Action::Mini(!app.mini.target())),
             Act::FullScreen => {
                 app.set_np_open(true);
                 app.toggle_fullscreen(ctx);

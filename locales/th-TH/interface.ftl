@@ -110,7 +110,6 @@ ui-all-downloaded = แทร็กทั้งหมดอยู่ในคอ
 ui-export-playlist = ส่งออก
 ui-all-episodes-downloaded = ทุกตอนอยู่ในคอมพิวเตอร์เครื่องนี้
 ui-keep-downloaded = คงไว้ที่ดาวน์โหลด
-ui-mini-shortcut = เครื่องเล่นขนาดเล็ก (Ctrl+M)
 ui-back-normal = กลับเข้าสู่สภาวะปกติ
 ui-find-list = ค้นหาในรายการนี้
 ui-find-count = { $found } จาก { $total }

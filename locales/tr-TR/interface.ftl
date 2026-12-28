@@ -110,7 +110,6 @@ ui-all-downloaded = Tüm parçalar bu bilgisayarda
 ui-export-playlist = Dışa aktar
 ui-all-episodes-downloaded = Tüm bölümler bu bilgisayarda
 ui-keep-downloaded = İndirilmiş tut
-ui-mini-shortcut = Mini oynatıcı (Ctrl+M)
 ui-back-normal = Normale dönüş
 ui-find-list = Bu listede bulun
 ui-find-count = { $found } / { $total }

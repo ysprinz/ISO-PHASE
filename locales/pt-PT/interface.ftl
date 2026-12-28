@@ -110,7 +110,6 @@ ui-all-downloaded = Todas as faixas estão neste computador
 ui-export-playlist = Exportar
 ui-all-episodes-downloaded = Todos os episódios estão neste computador
 ui-keep-downloaded = Manter transferido
-ui-mini-shortcut = Minileitor (Ctrl+M)
 ui-back-normal = Voltar à velocidade normal
 ui-find-list = Pesquisar nesta lista
 ui-find-count = { $found } de { $total }

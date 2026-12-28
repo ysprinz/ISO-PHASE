@@ -1,6 +1,6 @@
 // Embed the app icon into the Windows executable (Explorer, taskbar, shortcuts).
 fn main() {
-    println!("cargo:rerun-if-changed=assets/icon/icon.ico");
+    println!("cargo:rerun-if-changed=assets/icon/variants/signal.ico");
     theme_presets();
     locales();
     lastfm_key();
@@ -16,10 +16,10 @@ fn main() {
             println!("cargo:rustc-link-arg=/EXPORT:RTSSHooksCompatibility,DATA");
         }
         winresource::WindowsResource::new()
-            .set_icon("assets/icon/icon.ico")
+            .set_icon("assets/icon/variants/signal.ico")
             // Windows shows these as the program's name. Unset, they're the package's.
-            .set("ProductName", "SIGNAL")
-            .set("FileDescription", "SIGNAL")
+            .set("ProductName", "ISO PHASE")
+            .set("FileDescription", "ISO PHASE")
             .set_manifest(MANIFEST)
             .compile()
             .expect("failed to embed Windows icon");

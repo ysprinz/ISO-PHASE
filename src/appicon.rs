@@ -29,11 +29,11 @@ macro_rules! variant {
 }
 
 pub const CLASSIC: &str = "classic";
-pub const SIGNAL_ICON: &str = "signal";
+pub const PHASE_ICON: &str = "signal";
 
 pub static ALL: &[Variant] = &[
     Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: include_bytes!("../assets/icon/icon.ico"), badge: include_bytes!("../site/badge/classic.png") },
-    variant!("signal", || "SIGNAL"),
+    variant!("signal", || "ISO PHASE"),
     variant!("official", || "YT Music"),
     variant!("smilering", || crate::tr!("settings-app-icon-smile-ring")),
     variant!("gear", || crate::tr!("settings-app-icon-rust-gear")),
@@ -61,8 +61,8 @@ impl Variant {
     }
 
     pub fn badge_url(&self) -> String {
-        if self.id == SIGNAL_ICON {
-            return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/signal.png?v=1".to_owned();
+        if self.id == PHASE_ICON {
+            return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/signal.png?v=3".to_owned();
         }
         format!("{BADGE_BASE}{}.png?v={BADGE_VERSION}", self.id)
     }
@@ -184,7 +184,7 @@ fn ico_entries(ico: &'static [u8]) -> Vec<(u32, &'static [u8])> {
 
 pub fn load(data_dir: &Path) -> &'static str {
     let id = std::fs::read_to_string(data_dir.join("app_icon")).unwrap_or_default();
-    if id.trim().is_empty() && crate::signal_live() { return SIGNAL_ICON; }
+    if id.trim().is_empty() { return PHASE_ICON; }
     get(id.trim()).id
 }
 
@@ -907,7 +907,7 @@ mod desktop {
         let Some(data_home) = data_home else { return Ok(0) };
         if crate::signal_live() {
             // A separate desktop ID keeps changes away from other installed clients.
-            let icon = data_home.join("icons/hicolor/256x256/apps/io.github.ysprinz.SIGNAL.png");
+            let icon = data_home.join("icons/hicolor/256x256/apps/io.github.ysprinz.IsoPhase.png");
             if !launch || !icon.exists() {
                 if let Some(parent) = icon.parent() { std::fs::create_dir_all(parent)?; }
                 std::fs::write(icon, v.png())?;
@@ -1073,7 +1073,7 @@ mod desktop {
                 in_main = t == "[Desktop Entry]";
                 out.push(line.to_owned());
             } else if in_main && old_name && key_is(line, "Name") {
-                out.push("Name=SIGNAL".to_owned());
+                out.push("Name=ISO PHASE".to_owned());
             } else if in_main && key_is(line, "MimeType") {
                 out.push(types_line.clone());
             } else if in_main && types.is_none() && key_is(line, "Exec") {
@@ -1200,7 +1200,7 @@ mod desktop {
     mod tests {
         use super::*;
 
-        const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=SIGNAL\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;x-scheme-handler/aeri;\n\n[Desktop Action x]\nIcon=other\n";
+        const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=ISO PHASE\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;x-scheme-handler/aeri;\n\n[Desktop Action x]\nIcon=other\n";
         /// The one install.sh wrote before the app was renamed.
         const OLD_ENTRY: &str = "[Desktop Entry]\nType=Application\nName=YT Music\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;\n\n[Desktop Action x]\nIcon=other\n";
 
@@ -1296,7 +1296,7 @@ mod desktop {
             assert_eq!(up_to_date(ENTRY), ENTRY);
             // The first ones took no links at all.
             let first = "[Desktop Entry]\nName=YT Music\nComment=c\nExec=/h/ytm-rs\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
-            let now = "[Desktop Entry]\nName=SIGNAL\nComment=c\nExec=/h/ytm-rs %u\nMimeType=x-scheme-handler/aeri;x-scheme-handler/ytm-rs;\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
+            let now = "[Desktop Entry]\nName=ISO PHASE\nComment=c\nExec=/h/ytm-rs %u\nMimeType=x-scheme-handler/aeri;x-scheme-handler/ytm-rs;\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
             assert_eq!(up_to_date(first), now);
             assert_eq!(up_to_date(now), now);
         }
@@ -1305,7 +1305,7 @@ mod desktop {
         #[test]
         fn an_old_entry_becomes_the_one_shipped_now() {
             let shipped = include_str!("../linux/ytm-rs.desktop").replace("\r\n", "\n");
-            let old = shipped.replace("Name=SIGNAL\n", "Name=YT Music\n").replace("x-scheme-handler/aeri;", "");
+            let old = shipped.replace("Name=ISO PHASE\n", "Name=YT Music\n").replace("x-scheme-handler/aeri;", "");
             assert_ne!(old, shipped);
             assert_eq!(up_to_date(&old), shipped);
             assert_eq!(up_to_date(&shipped), shipped);

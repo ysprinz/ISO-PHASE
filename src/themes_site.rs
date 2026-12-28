@@ -246,7 +246,7 @@ pub fn owns(url: &str) -> bool {
 /// not followed to anywhere else.
 pub fn client(wait: Duration) -> reqwest::Result<reqwest::Client> {
     crate::proxy::apply(reqwest::Client::builder())
-        .user_agent(concat!("SIGNAL/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("iso-phase/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))
         .timeout(wait)
         .redirect(reqwest::redirect::Policy::none())

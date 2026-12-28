@@ -14,11 +14,11 @@ dialog-add-source-title = 要加入這個來源嗎？
 dialog-add-source = 加入來源
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = 安裝這個主題？
-dialog-theme-link-body = SIGNAL 會從主題庫下載主題 { $id }，並切換到該主題。
+dialog-theme-link-body = ISO PHASE 會從主題庫下載主題 { $id }，並切換到該主題。
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = 它會取代已安裝、且 ID 相同的主題 { $name }。
 dialog-theme-link-install = 安裝主題
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = 切換主題？
 dialog-theme-switch-body = 切換到內建主題 { $name }？
 dialog-theme-switch = 切換
@@ -32,7 +32,7 @@ dialog-theme-updates-later = 暫時不要
 dialog-theme-updating = 更新中…
 dialog-theme-updated = 已更新
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name }（{ $host }）會收到你正在播和接下來要播的歌的歌名和藝人；如果打開「從來源下載」，也會收到你下載的歌。它還看得到你的 IP，有用 Proxy 的話就是 Proxy 的 IP。SIGNAL 不提供也不檢查來源。只加你信得過、而且有權使用的來源。
+dialog-add-source-body = { $name }（{ $host }）會收到你正在播和接下來要播的歌的歌名和藝人；如果打開「從來源下載」，也會收到你下載的歌。它還看得到你的 IP，有用 Proxy 的話就是 Proxy 的 IP。ISO PHASE 不提供也不檢查來源。只加你信得過、而且有權使用的來源。
 dialog-name = 名稱
 dialog-my-playlist = 我的播放清單
 dialog-search-playlists = 搜尋你的播放清單

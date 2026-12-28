@@ -110,7 +110,6 @@ ui-all-downloaded = Todas las pistas están en este equipo
 ui-export-playlist = Exportar
 ui-all-episodes-downloaded = Todos los episodios están en este equipo
 ui-keep-downloaded = Mantener descargado
-ui-mini-shortcut = Minirreproductor (Ctrl+M)
 ui-back-normal = Volver a la velocidad normal
 ui-find-list = Buscar en esta lista
 ui-find-count = { $found } de { $total }

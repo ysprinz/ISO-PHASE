@@ -1069,7 +1069,7 @@ pub struct App {
     startup_motion: bool,
     startup_at: Option<f64>,
     glyph_pattern: usize,
-    compact_deck: bool,
+    extended_controls: bool,
     dense_matrix: bool,
     archive_mode: usize,
     matrix_power: f32,
@@ -1881,7 +1881,7 @@ impl App {
             backdrop_saved,
             app_icon,
             tray: None,
-            window_title: "SIGNAL".to_owned(),
+            window_title: "ISO PHASE".to_owned(),
             song_notifications: get("song_notifications").is_some_and(|v| v == "1"),
             media_controls: get("media_controls").is_none_or(|v| v == "1"),
             notifier: None,
@@ -1968,7 +1968,7 @@ impl App {
             bg_brightness: shell::load_factor(get("bg_brightness"), shell::BG_BRIGHTNESS),
             anim_speed: shell::load_anim_speed(get("anim_speed")),
             glyph_pattern: get("glyph_pattern").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
-            compact_deck: get("compact_deck").as_deref()==Some("1"),
+            extended_controls: false,
             dense_matrix: get("dense_matrix").as_deref()==Some("1"),
             archive_mode: get("archive_mode").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
             matrix_power: shell::load_factor(get("matrix_power"), (0.25, 1.0, 0.25)),
@@ -2931,7 +2931,7 @@ impl eframe::App for App {
         let tray_interacting = crate::tray::interacting()
             || (self.tray.is_some() && ctx.input(|i| i.viewport().close_requested()));
         let auto_mini = auto_mini_allowed(
-            self.auto_mini_on_focus_loss,
+            false, // The full player stays open when focus moves away.
             self.signing_in.load(Ordering::Relaxed),
             self.transfer.signing_in.load(Ordering::Relaxed),
             tray_interacting,
@@ -3952,7 +3952,7 @@ impl App {
         storage.set_string("bg_brightness", format!("{:.2}", self.bg_brightness));
         storage.set_string("anim_speed", shell::save_anim_speed(self.anim_speed));
         storage.set_string("glyph_pattern",self.glyph_pattern.to_string());
-        storage.set_string("compact_deck",b(self.compact_deck));
+
         storage.set_string("dense_matrix",b(self.dense_matrix));
         storage.set_string("archive_mode",self.archive_mode.to_string());
         storage.set_string("matrix_power", self.matrix_power.to_string());

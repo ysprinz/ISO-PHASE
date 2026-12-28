@@ -639,7 +639,7 @@ fn client(class: Class) -> Option<reqwest::Client> {
             .connect_timeout(CONNECT)
             // (Only so that nothing hangs for good: what asks has a shorter limit of its own.)
             .read_timeout(BUDGET)
-            .user_agent(concat!("SIGNAL/", env!("CARGO_PKG_VERSION")));
+            .user_agent(concat!("iso-phase/", env!("CARGO_PKG_VERSION")));
         let b = if local { b.no_proxy() } else { crate::proxy::apply(b) };
         // Set after `proxy::apply` so DoH doesn't replace `Only`'s address-class guard;
         // `Only` itself asks DoH when it's active, as `place` did.

@@ -227,10 +227,10 @@ settings-0-db = 0 dB
 ## Speed and effects
 
 settings-playback-speed = Speed and effects
-settings-playback-speed-desc = Play songs faster or slower, in another key, with reverb or more bass, also from a button in the player bar. Lyrics stay in time. Back to normal each time SIGNAL starts, except for songs you had it remember.
+settings-playback-speed-desc = Play songs faster or slower, in another key, with reverb or more bass, also from a button in the player bar. Lyrics stay in time. Back to normal each time ISO PHASE starts, except for songs you had it remember.
 settings-speed = Speed
 settings-podcast-speed = Podcast speed
-settings-podcast-speed-desc = Podcast episodes play at this speed instead, and it stays set when SIGNAL starts again. The player bar's speed changes it while an episode plays.
+settings-podcast-speed-desc = Podcast episodes play at this speed instead, and it stays set when ISO PHASE starts again. The player bar's speed changes it while an episode plays.
 settings-keep-pitch = Keep the pitch
 settings-keep-pitch-desc = Faster or slower without sounding higher or lower. Off, the pitch changes with the speed, like a record.
 settings-transpose = Transpose
@@ -258,10 +258,10 @@ settings-remembered-count =
        *[other] { $count } songs
     }
 
-## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. SIGNAL comes with none.
+## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. ISO PHASE comes with none.
 
 settings-sources = Sources
-settings-sources-empty = Add an audio source of your own, and songs play from it when it has them. SIGNAL doesn't provide any sources.
+settings-sources-empty = Add an audio source of your own, and songs play from it when it has them. ISO PHASE doesn't provide any sources.
 settings-sources-note = Asked in this order, before YouTube Music. Changes apply from the next song.
 settings-sources-downloads = Download from sources
 settings-sources-downloads-desc = Songs you download come from your sources when they have them. The original file is kept unless downloads are set to MP3. Lossless files can be ten times the size or more, including songs downloaded automatically.
@@ -277,7 +277,7 @@ settings-source-insecure = Use an https:// address. Plain http:// only works on 
 settings-source-unreachable = Couldn't connect to that address. It may be down, or blocked by your network or internet provider.
 settings-source-not-a-source = That address didn't answer as a source does.
 settings-source-no-search = That source can't look up songs, so it can't be used.
-settings-source-declined = This source doesn't accept requests from SIGNAL.
+settings-source-declined = This source doesn't accept requests from ISO PHASE.
 settings-source-already-added = That source is already in your list.
 settings-source-save-failed = Couldn't save your sources: { $error }
 # Under a source in the list, when its Test found that it works.
@@ -431,7 +431,7 @@ settings-dim-bright-covers-desc = Darkens the background when the album art is b
 settings-font = Font
 settings-font-desc = For the whole app and the lyrics. Any font installed on this PC works, e.g. one made for your language.
 settings-themes = Themes
-settings-themes-included-note = Each theme restyles the background, lyrics, cover, player bar and the rest of the app, and every setting above works in all of them. SIGNAL comes with these two, and you can install more below.
+settings-themes-included-note = Each theme restyles the background, lyrics, cover, player bar and the rest of the app, and every setting above works in all of them. ISO PHASE comes with these two, and you can install more below.
 settings-zoom = Zoom
 settings-zoom-desc = Makes everything bigger or smaller. Ctrl + plus and Ctrl + minus do the same, and Ctrl + 0 goes back to 100%.
 settings-window-material-desc = Windows 11's material behind the pages, in place of the theme's background.
@@ -448,7 +448,7 @@ settings-pill-mini-player-desc = Experimental. A small pill that shows its contr
 settings-pill-mini-player-desc-needs-opengl = Experimental. A small pill that shows its controls when you point at it. Needs OpenGL, not Vulkan.
 settings-mini-player = Mini player
 settings-auto-mini-player = Switch to mini player when unfocused
-settings-auto-mini-player-desc = When you switch to another app, the window becomes the mini player. Coming back to SIGNAL brings back the full window; clicking the mini player keeps it.
+settings-auto-mini-player-desc = When you switch to another app, the window becomes the mini player. Coming back to ISO PHASE brings back the full window; clicking the mini player keeps it.
 settings-pill-mini-player = Pill mini player
 settings-mini-autohide = Auto-hide controls
 settings-mini-swipe = Swipe to a corner
@@ -500,10 +500,10 @@ settings-app-icon-warp = Warp
 
 settings-stream-deck = Stream Deck
 settings-stream-deck-desc = Let a Stream Deck plugin on this computer control playback.
-# The heading above SIGNAL Link, the direct connection with SIGNAL on a phone. The phone's own help calls it by this name.
-settings-link-phone = SIGNAL on your phone
+# The heading above ISO PHASE Link, the direct connection with ISO PHASE on a phone. The phone's own help calls it by this name.
+settings-link-phone = ISO PHASE on your phone
 # A name, like the app's own.
-settings-link = SIGNAL Link
+settings-link = ISO PHASE Link
 settings-link-desc = Play on this computer or a phone you pair, control either from the other and keep both in sync, on your home network.
 settings-link-pair = Pair a phone
 settings-link-pair-desc = Get a code to type on the phone. Both need to be on the same network.
@@ -531,11 +531,11 @@ settings-link-here-days =
 # The button beside a paired phone's name: it has to be paired again to connect after this.
 settings-link-forget = Forget
 # A notice after that, when it couldn't be saved. { $name } is the phone's name.
-settings-link-not-forgotten = Couldn't forget { $name } for good, so it will be back the next time SIGNAL starts.
+settings-link-not-forgotten = Couldn't forget { $name } for good, so it will be back the next time ISO PHASE starts.
 # The heading above the paired phones in the "Play on" menu, where a click moves the music to one.
 settings-link-your-phone = Your phone
 # There, under the name of a phone that isn't connected. "It" is the phone.
-settings-link-open-there = Open SIGNAL on it to connect
+settings-link-open-there = Open ISO PHASE on it to connect
 # There, under the name of the phone that plays, while the connection to it is lost.
 settings-link-reconnecting = Reconnecting…
 # The player bar's "Play on" button then. { $name } is the phone's name.
@@ -572,12 +572,12 @@ settings-link-sync-desc = Send the phones what has changed here, and ask for wha
 # A notice when that was done.
 settings-link-sync-done = Everything that syncs was looked through, and the phones told.
 settings-lastfm-connected = Scrobbling what you play to { $name }'s profile.
-settings-lastfm-allow = Allow SIGNAL on the Last.fm page that opened in your browser.
+settings-lastfm-allow = Allow ISO PHASE on the Last.fm page that opened in your browser.
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm wasn't allowed in time
 settings-lastfm-desc = Scrobble what you play to your Last.fm profile.
-# When this copy of SIGNAL was built without a Last.fm API key, as builds from source are.
-settings-lastfm-unavailable = Last.fm isn't available in this build of SIGNAL.
+# When this copy of ISO PHASE was built without a Last.fm API key, as builds from source are.
+settings-lastfm-unavailable = Last.fm isn't available in this build of ISO PHASE.
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm signed you out. Connect it again in Settings to keep scrobbling.
 settings-disconnect = Disconnect
@@ -628,7 +628,7 @@ settings-hidden-home-show = Show
 
 settings-window = Window
 settings-window-on-top = Keep the window on top
-settings-window-on-top-desc = The full window stays above other windows. The mini player has its own setting.
+settings-window-on-top-desc = Keep ISO PHASE above other windows.
 settings-open-on = Open on
 settings-open-on-desc = The page the app starts on. The Library's own tabs need you signed in, except Downloads; signed out, the app opens on Home.
 settings-home = Home
@@ -653,7 +653,7 @@ settings-media-controls = Media controls
 settings-media-controls-desc = Shows the song in the system's media controls, such as the overlay Windows shows for the media and volume keys. When off, the keyboard's media keys no longer reach the app.
 settings-close-to-tray-restart-desc = On Wayland the window can only hide in the tray and come back after a restart. Until then × minimizes it.
 settings-title-bar = Title bar
-settings-title-bar-desc = Who draws the window's title bar and buttons. Automatic uses SIGNAL's where the desktop draws none (GNOME on Wayland).
+settings-title-bar-desc = Who draws the window's title bar and buttons. Automatic uses ISO PHASE's where the desktop draws none (GNOME on Wayland).
 settings-title-bar-restart-desc = The title bar changes from the next start.
 settings-collapse-sidebar = Collapse sidebar
 settings-collapse-sidebar-desc = Show only icons in the sidebar, for narrow windows. The menu button at its top does the same.
@@ -728,11 +728,11 @@ settings-proxy = Proxy
 settings-proxy-use-system = Use Windows settings
 settings-proxy-use-system-system = Use system settings
 settings-proxy-off = No proxy
-settings-proxy-desc = Send everything SIGNAL fetches through a proxy: songs, lyrics, sign-in and Listen together.
+settings-proxy-desc = Send everything ISO PHASE fetches through a proxy: songs, lyrics, sign-in and Listen together.
 settings-proxy-windows-uses = Windows is set to use { $proxy }.
-settings-proxy-windows-none = Windows isn't set to use a proxy, so SIGNAL connects directly.
+settings-proxy-windows-none = Windows isn't set to use a proxy, so ISO PHASE connects directly.
 settings-proxy-environment-sets = The environment sets { $proxy }.
-settings-proxy-environment-none = No HTTPS_PROXY or ALL_PROXY is set, so SIGNAL connects directly.
+settings-proxy-environment-none = No HTTPS_PROXY or ALL_PROXY is set, so ISO PHASE connects directly.
 settings-windows-proxy = Windows proxy
 settings-system-proxy = System proxy
 settings-proxy-address = Proxy address
@@ -790,7 +790,7 @@ settings-audio-cache-limit = Space for played songs
 # How much the songs kept on disk take up, of the most they may. { $used } and { $limit } are sizes, such as 312 MB and 2 GB.
 settings-audio-cache-used = { $used } of { $limit } used
 settings-history = Keep listening history
-settings-history-desc = Notes what you play and how much of it you hear, for your listening stats. It stays on this computer unless you share it with a phone over SIGNAL Link. Turned off, nothing new is noted.
+settings-history-desc = Notes what you play and how much of it you hear, for your listening stats. It stays on this computer unless you share it with a phone over ISO PHASE Link. Turned off, nothing new is noted.
 settings-history-data = Listening history
 settings-clear-history = Clear history
 settings-export-history = Export history
@@ -824,7 +824,6 @@ settings-lyrics-and-now-playing = Lyrics and now playing
 settings-shortcut-queue = Show / hide the queue
 settings-shortcut-full-screen = Full screen in now playing: the lyrics, or a video
 settings-shortcut-video-fill = A full screen video: fill the screen, or fit it
-settings-mini-player-on-off = Mini player on / off
 settings-back-forward = Back / forward
 settings-alt = Alt
 settings-shortcut-back-forward-mouse = Back / forward with the mouse
@@ -845,7 +844,7 @@ settings-updates-dev-build = Updates only work in the installed or portable app 
 settings-checking-for-updates = Checking for updates…
 settings-up-to-date = You're on the latest version ({ $version }).
 settings-update-downloading = Downloading { $version }… { $percent }%
-settings-update-ready = Version { $version } is ready. It installs when you close SIGNAL.
+settings-update-ready = Version { $version } is ready. It installs when you close ISO PHASE.
 settings-update-available = Version { $version } is out. { $step }
 settings-update-failed = Couldn't check for updates: { $error }
 settings-update-rate-limited = { $minutes ->
@@ -864,7 +863,7 @@ settings-restart-to-update = Restart to update
 settings-download = Download
 settings-check-now = Check now
 settings-another-copy = Another copy
-settings-another-copy-desc = SIGNAL is also installed from { $kind }. To remove that copy, run { $cmd }
+settings-another-copy-desc = ISO PHASE is also installed from { $kind }. To remove that copy, run { $cmd }
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
 settings-another-copy-deb = the .deb
 settings-another-copy-arch = the Arch package
@@ -911,4 +910,4 @@ signal-system-motion = Your desktop has requested reduced motion.
 signal-fluid = Fluid
 signal-minimal = Minimal
 signal-reduced = Reduced
-signal-startup = Show SIGNAL on startup
+signal-startup = Show ISO PHASE on startup

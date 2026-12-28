@@ -1,4 +1,4 @@
-//! SIGNAL's hardware surfaces. State stays with App or the owning egui viewport.
+//! ISO PHASE's hardware surfaces. State stays with App or the owning egui viewport.
 use super::{Action, App, NpTab, Page, widgets};
 use crate::{
     model::{Card, Target, Track},

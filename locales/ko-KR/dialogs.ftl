@@ -18,7 +18,7 @@ dialog-theme-link-body = Aeri가 테마 갤러리에서 테마 { $id }을(를) �
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = 같은 ID를 가진 설치된 테마 { $name }을(를) 바꿉니다.
 dialog-theme-link-install = 테마 설치
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = 테마를 바꿀까요?
 dialog-theme-switch-body = 기본 제공 테마 { $name }(으)로 바꿀까요?
 dialog-theme-switch = 바꾸기

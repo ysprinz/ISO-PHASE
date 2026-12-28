@@ -14,11 +14,11 @@ dialog-add-source-title = Tambahkan sumber ini?
 dialog-add-source = Tambah sumber
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = Pasang tema ini?
-dialog-theme-link-body = SIGNAL akan mengunduh tema { $id } dari galeri tema dan beralih ke tema itu.
+dialog-theme-link-body = ISO PHASE akan mengunduh tema { $id } dari galeri tema dan beralih ke tema itu.
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = Tema ini menggantikan tema terpasang { $name } yang punya ID sama.
 dialog-theme-link-install = Pasang tema
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = Ganti tema?
 dialog-theme-switch-body = Beralih ke tema bawaan { $name }?
 dialog-theme-switch = Ganti
@@ -32,7 +32,7 @@ dialog-theme-updates-later = Nanti saja
 dialog-theme-updating = Memperbarui…
 dialog-theme-updated = Diperbarui
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name } ({ $host }) akan menerima judul dan artis lagu yang Anda putar dan yang berikutnya, serta lagu yang Anda unduh jika Unduh dari sumber diaktifkan, dan dapat melihat alamat IP Anda, atau IP proxy jika Anda menggunakannya. SIGNAL tidak menyediakan atau memeriksa sumber. Tambahkan hanya sumber yang Anda percayai dan berhak Anda gunakan.
+dialog-add-source-body = { $name } ({ $host }) akan menerima judul dan artis lagu yang Anda putar dan yang berikutnya, serta lagu yang Anda unduh jika Unduh dari sumber diaktifkan, dan dapat melihat alamat IP Anda, atau IP proxy jika Anda menggunakannya. ISO PHASE tidak menyediakan atau memeriksa sumber. Tambahkan hanya sumber yang Anda percayai dan berhak Anda gunakan.
 dialog-name = Nama
 dialog-my-playlist = Playlist Saya
 dialog-search-playlists = Cari playlist
@@ -115,7 +115,7 @@ dialog-move-downloads-to = Folder baru
 dialog-move-downloads = Pindahkan ke Aeri
 dialog-move-downloads-keep = Tetap pakai folder lama
 dialog-move-downloads-moving = Memindahkan musik Anda…
-# The code to pair a phone by, from Settings › Connections › SIGNAL on your phone.
+# The code to pair a phone by, from Settings › Connections › ISO PHASE on your phone.
 dialog-pair-phone-title = Pasangkan ponsel
 dialog-pair-phone-body = Di ponsel Anda, buka Pengaturan › Komputer dan ketik kode ini. Berfungsi selama dua menit.
 # { $time } counts down, such as "1:45".

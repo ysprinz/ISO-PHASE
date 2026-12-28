@@ -84,10 +84,10 @@ mod trim;
 mod turnstile;
 mod tv;
 mod ui;
-const BRAND: &str = "SIGNAL";
+const BRAND: &str = "ISO PHASE";
 
 fn desktop_id() -> &'static str {
-    if signal_live() { "io.github.ysprinz.SIGNAL" } else { "ytm-rs" }
+    if signal_live() { "io.github.ysprinz.IsoPhase" } else { "ytm-rs" }
 }
 
 fn signal_live() -> bool {

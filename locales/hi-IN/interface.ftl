@@ -110,7 +110,6 @@ ui-all-downloaded = सभी ट्रैक इस कंप्यूटर �
 ui-export-playlist = निर्यात
 ui-all-episodes-downloaded = सभी एपिसोड इस कंप्यूटर पर हैं
 ui-keep-downloaded = डाउनलोड रखा रखें
-ui-mini-shortcut = मिनी प्लेयर (Ctrl+M)
 ui-back-normal = वापस सामान्य स्थिति में
 ui-find-list = इस सूची में खोजें
 ui-find-count = { $total } में से { $found }

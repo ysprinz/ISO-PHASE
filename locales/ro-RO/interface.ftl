@@ -109,7 +109,6 @@ ui-all-downloaded = Toate piesele sunt pe acest computer
 ui-export-playlist = Exportă
 ui-all-episodes-downloaded = Toate episoadele sunt pe acest computer
 ui-keep-downloaded = Păstrează offline
-ui-mini-shortcut = Miniplayer (Ctrl+M)
 ui-back-normal = Revino la modul normal
 ui-find-list = Caută în această listă
 ui-find-count = { $found } din { $total }

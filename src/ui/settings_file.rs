@@ -72,6 +72,7 @@ fn fits(k: &str, v: &str) -> bool {
         "eq_gains" => v.split(',').all(number),
         "hidden_home_sections" | "hidden_tracks" | "hidden_song_titles" | "hidden_artists" | "discord" => serde_json::from_str::<serde_json::Value>(v).is_ok(),
         "flat_color" => crate::preset::hex(v).is_some(),
+
         "motion_profile" => matches!(v, "fluid" | "minimal" | "reduced"),
         "anim_speed" => v == "off" || number(v),
         _ if NUMBERS.contains(&k) => number(v),

@@ -1,10 +1,10 @@
 [package]
 name = "ytm-rs"
-version = "2.2.0"
+version = "3.0.0"
 edition = "2024"
 license = "GPL-3.0-only"
 repository = "https://github.com/ysprinz/SIGNAL"
-description = "SIGNAL desktop music player"
+description = "ISO PHASE desktop music player"
 
 [dependencies]
 anyhow = "1.0.104"

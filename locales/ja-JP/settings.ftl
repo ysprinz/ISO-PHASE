@@ -203,10 +203,10 @@ settings-0-db = 0 dB
 ## Speed and effects
 
 settings-playback-speed = 再生速度とエフェクト
-settings-playback-speed-desc = 再生速度や音程を変更したり、リバーブをかけたりできます。プレーヤーバーのボタンからも操作できます。歌詞は引き続き同期されます。曲ごとに記憶させたものを除き、SIGNAL を起動するたびに初期状態に戻ります。
+settings-playback-speed-desc = 再生速度や音程を変更したり、リバーブをかけたりできます。プレーヤーバーのボタンからも操作できます。歌詞は引き続き同期されます。曲ごとに記憶させたものを除き、ISO PHASE を起動するたびに初期状態に戻ります。
 settings-speed = 速度
 settings-podcast-speed = ポッドキャストの再生速度
-settings-podcast-speed-desc = ポッドキャストのエピソードはこの速度で再生され、SIGNAL を再起動しても維持されます。エピソード再生中にプレーヤーバーの速度を変えると更新されます。
+settings-podcast-speed-desc = ポッドキャストのエピソードはこの速度で再生され、ISO PHASE を再起動しても維持されます。エピソード再生中にプレーヤーバーの速度を変えると更新されます。
 settings-keep-pitch = 音程を維持
 settings-keep-pitch-desc = 音程を維持したまま再生速度を変更します。オフにすると、レコードのように再生速度に応じて音程も変わります。
 settings-transpose = キー変更（トランスポーズ）
@@ -228,10 +228,10 @@ settings-remembered-count =
        *[other] { $count } 曲
     }
 
-## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. SIGNAL comes with none.
+## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. ISO PHASE comes with none.
 
 settings-sources = 音源の取得元
-settings-sources-empty = 独自の音源の取得元を追加すると、そこで利用できる曲を再生できます。SIGNAL 自体は音源の取得元を提供していません。
+settings-sources-empty = 独自の音源の取得元を追加すると、そこで利用できる曲を再生できます。ISO PHASE 自体は音源の取得元を提供していません。
 settings-sources-note = YouTube Music よりも先に、上から順に取得元を確認します。変更は次の曲から適用されます。
 settings-sources-downloads = 追加した取得元からダウンロード
 settings-sources-downloads-desc = 追加した取得元で利用できる曲は、そこからダウンロードします。ダウンロード形式が MP3 の場合を除き、元のファイル形式のまま保存します。ロスレス音源はファイルサイズが10倍以上になることがあり、自動ダウンロードにも適用されます。
@@ -247,7 +247,7 @@ settings-source-insecure = https:// のアドレスを使用してください�
 settings-source-unreachable = 指定したアドレスに接続できませんでした。サービスが停止しているか、ネットワークまたはインターネット接続事業者によってブロックされている可能性があります。
 settings-source-not-a-source = 指定したアドレスから音源の取得元として有効な応答がありませんでした。
 settings-source-no-search = この取得元は曲の検索に対応していないため、利用できません。
-settings-source-declined = この取得元は SIGNAL からのリクエストを受け付けていません。
+settings-source-declined = この取得元は ISO PHASE からのリクエストを受け付けていません。
 settings-source-already-added = この取得元はすでに追加されています。
 settings-source-save-failed = 音源の取得元を保存できませんでした：{ $error }
 settings-source-answered = この取得元は応答しました。
@@ -388,7 +388,7 @@ settings-dim-bright-covers-desc = アルバムカバーが明るい場合は背�
 settings-font = フォント
 settings-font-desc = アプリ全体と歌詞に適用します。使用する言語に合ったフォントなど、パソコンにインストールされているフォントを選べます。
 settings-themes = テーマ
-settings-themes-included-note = 各テーマは背景・歌詞・ジャケット・プレーヤーバーなどアプリ全体の見た目を変更し、上の設定はすべてどのテーマでも機能します。SIGNAL にはこの 2 つが含まれており、下からさらにインストールできます。
+settings-themes-included-note = 各テーマは背景・歌詞・ジャケット・プレーヤーバーなどアプリ全体の見た目を変更し、上の設定はすべてどのテーマでも機能します。ISO PHASE にはこの 2 つが含まれており、下からさらにインストールできます。
 settings-zoom = 拡大率
 settings-zoom-desc = 全体を拡大・縮小します。Ctrl + プラス、Ctrl + マイナスでも操作できます。Ctrl + 0 で 100% に戻ります。
 settings-window-material-desc = テーマの背景を Windows 11 のマテリアルに置き換えます。
@@ -405,7 +405,7 @@ settings-pill-mini-player-desc = 試験機能です。小さなカプセル型�
 settings-pill-mini-player-desc-needs-opengl = 試験機能です。小さなカプセル型のミニプレーヤーにポインターを合わせると操作ボタンが表示されます。Vulkan ではなく OpenGL が必要です。
 settings-mini-player = ミニプレーヤー
 settings-auto-mini-player = 非アクティブ時にミニプレーヤーに切り替える
-settings-auto-mini-player-desc = 別のアプリに切り替えるとミニプレーヤーになります。SIGNAL に戻ると通常ウィンドウに戻ります。ミニプレーヤーをクリックした場合はそのまま表示します。
+settings-auto-mini-player-desc = 別のアプリに切り替えるとミニプレーヤーになります。ISO PHASE に戻ると通常ウィンドウに戻ります。ミニプレーヤーをクリックした場合はそのまま表示します。
 settings-pill-mini-player = カプセル型ミニプレーヤー
 settings-mini-autohide = 操作ボタンを自動で隠す
 settings-mini-swipe = スワイプで画面の隅へ移動
@@ -458,12 +458,12 @@ settings-app-icon-warp = ワープ
 settings-stream-deck = Stream Deck
 settings-stream-deck-desc = この PC の Stream Deck プラグインから再生を操作できるようにします。
 settings-lastfm-connected = 再生履歴を { $name } のプロフィールに送信しています。
-settings-lastfm-allow = ブラウザーで開いた Last.fm のページで SIGNAL を許可してください。
+settings-lastfm-allow = ブラウザーで開いた Last.fm のページで ISO PHASE を許可してください。
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm の承認が時間内に完了しませんでした
 settings-lastfm-desc = 再生履歴を Last.fm のプロフィールに送信（スクロブル）します。
-# When this copy of SIGNAL was built without a Last.fm API key, as builds from source are.
-settings-lastfm-unavailable = この SIGNAL のビルドでは Last.fm を利用できません。
+# When this copy of ISO PHASE was built without a Last.fm API key, as builds from source are.
+settings-lastfm-unavailable = この ISO PHASE のビルドでは Last.fm を利用できません。
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm からログアウトされました。スクロブルを続けるには、設定から再接続してください。
 settings-disconnect = 接続を解除
@@ -537,7 +537,7 @@ settings-media-controls = メディアコントロール
 settings-media-controls-desc = Windows のメディアキーや音量キーで表示されるオーバーレイなど、OS のメディアコントロールに曲の情報を表示します。オフにすると、キーボードのメディアキーでアプリを操作できなくなります。
 settings-close-to-tray-restart-desc = Wayland では、通知領域に格納したウィンドウを再表示する機能は再起動後に利用できます。それまでは × を押すと最小化されます。
 settings-title-bar = タイトルバー
-settings-title-bar-desc = ウィンドウのタイトルバーとボタンを描画する方式を選びます。「自動」では、GNOME の Wayland セッションなど、デスクトップ環境がタイトルバーを描画しない場合に SIGNAL のタイトルバーを使用します。
+settings-title-bar-desc = ウィンドウのタイトルバーとボタンを描画する方式を選びます。「自動」では、GNOME の Wayland セッションなど、デスクトップ環境がタイトルバーを描画しない場合に ISO PHASE のタイトルバーを使用します。
 settings-title-bar-restart-desc = タイトルバーの変更は次回の起動時に適用されます。
 settings-collapse-sidebar = サイドバーを折りたたむ
 settings-collapse-sidebar-desc = 狭いウィンドウ向けにサイドバーをアイコンだけにします。上部のメニューボタンでも切り替えられます。
@@ -606,11 +606,11 @@ settings-proxy = プロキシ
 settings-proxy-use-system = Windows の設定を使う
 settings-proxy-use-system-system = システムの設定を使う
 settings-proxy-off = プロキシなし
-settings-proxy-desc = 曲、歌詞、ログイン、一緒に聴く機能など、SIGNAL の通信をすべてプロキシ経由にします。
+settings-proxy-desc = 曲、歌詞、ログイン、一緒に聴く機能など、ISO PHASE の通信をすべてプロキシ経由にします。
 settings-proxy-windows-uses = Windows は { $proxy } を使うように設定されています。
-settings-proxy-windows-none = Windows にプロキシが設定されていないため、SIGNAL は直接接続します。
+settings-proxy-windows-none = Windows にプロキシが設定されていないため、ISO PHASE は直接接続します。
 settings-proxy-environment-sets = 環境変数で { $proxy } が設定されています。
-settings-proxy-environment-none = HTTPS_PROXY と ALL_PROXY が未設定なので、SIGNAL は直接接続します。
+settings-proxy-environment-none = HTTPS_PROXY と ALL_PROXY が未設定なので、ISO PHASE は直接接続します。
 settings-windows-proxy = Windows のプロキシ
 settings-system-proxy = システムのプロキシ
 settings-proxy-address = プロキシアドレス
@@ -688,7 +688,6 @@ settings-lyrics-and-now-playing = 歌詞と再生中の画面
 settings-shortcut-queue = 再生キューを表示 / 非表示
 settings-shortcut-full-screen = 歌詞または動画を全画面表示
 settings-shortcut-video-fill = 全画面の動画を画面いっぱいに表示 / 画面内に収める
-settings-mini-player-on-off = ミニプレーヤーの切り替え
 settings-back-forward = 戻る / 進む
 settings-alt = Alt
 settings-shortcut-back-forward-mouse = マウスで戻る / 進む
@@ -709,7 +708,7 @@ settings-updates-dev-build = アップデートはインストール版とポー
 settings-checking-for-updates = アップデートを確認中…
 settings-up-to-date = 最新バージョン（{ $version }）を使用しています。
 settings-update-downloading = { $version } をダウンロード中… { $percent }%
-settings-update-ready = バージョン { $version } の準備ができました。SIGNAL を終了するとインストールされます。
+settings-update-ready = バージョン { $version } の準備ができました。ISO PHASE を終了するとインストールされます。
 settings-update-available = バージョン { $version } が公開されました。{ $step }
 settings-update-failed = アップデートを確認できませんでした：{ $error }
 settings-update-rate-limited = GitHub がこのネットワークからのアップデート確認を制限しています。{ $minutes } 分後にもう一度お試しください。
@@ -725,7 +724,7 @@ settings-restart-to-update = 再起動してアップデート
 settings-download = ダウンロード
 settings-check-now = 今すぐ確認
 settings-another-copy = 別のインストール先
-settings-another-copy-desc = SIGNAL は { $kind } からもインストールされています。そのインストールを削除するには、{ $cmd } を実行してください。
+settings-another-copy-desc = ISO PHASE は { $kind } からもインストールされています。そのインストールを削除するには、{ $cmd } を実行してください。
 # { $kind } above, for the copy from the .deb, the .rpm or the Arch package (install.sh stays as it is).
 settings-another-copy-deb = .deb パッケージ
 settings-another-copy-arch = Arch パッケージ

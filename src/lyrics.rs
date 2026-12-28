@@ -982,7 +982,7 @@ impl Client {
             .get(LRCLIB_SEARCH)
             .query(&params)
             // LRCLib asks clients to say who they are.
-            .header(reqwest::header::USER_AGENT, concat!("SIGNAL/", env!("CARGO_PKG_VERSION"), " (https://github.com/ysprinz/SIGNAL)"))
+            .header(reqwest::header::USER_AGENT, concat!("iso-phase/", env!("CARGO_PKG_VERSION"), " (https://github.com/ysprinz/SIGNAL)"))
             .timeout(Duration::from_secs(10))
             .send()
             .await?;

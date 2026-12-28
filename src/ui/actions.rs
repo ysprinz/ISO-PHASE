@@ -901,8 +901,6 @@ impl App {
                 i.key_pressed(egui::Key::Escape),
                 ctrl(egui::Key::ArrowUp),
                 ctrl(egui::Key::ArrowDown),
-                // Once per press: holding it doesn't flip back and forth.
-                i.events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::M, pressed: true, repeat: false, modifiers, .. } if modifiers.ctrl)),
                 // Once per press too: holding it doesn't fire a request every repeat.
                 i.events.iter().any(|e| {
                     matches!(e, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
@@ -914,7 +912,7 @@ impl App {
                 !editing && i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::Z),
             )
         });
-        let (space, back, fwd, next, prev, lyr, queue, like, full, esc, vol_up, vol_down, mini, refresh, quit, undo) = i;
+        let (space, back, fwd, next, prev, lyr, queue, like, full, esc, vol_up, vol_down, refresh, quit, undo) = i;
         // ← and → seek, unless something on screen has them: a focused widget moves the
         // focus with them (or its cursor, in a text box), and a menu, a dialog or the
         // palette is in front of the player. The backup-stream prompt counts from the frame
@@ -945,9 +943,6 @@ impl App {
         }
         if quit {
             self.quit(ctx);
-        }
-        if mini {
-            self.actions.push(Action::Mini(!self.mini.target()));
         }
         // The mini player has no pages or now playing to go to, nor does a window on
         // its way back until it's there.
@@ -1003,6 +998,11 @@ impl App {
             } else if self.queue.sel.on && self.queue_shown() {
                 // Picking in the queue: its Esc, not the panel behind the picks.
                 self.queue.sel.clear();
+            } else if self.queue_shown() {
+                self.toggle_queue();
+            } else if self.extended_controls {
+                self.extended_controls = false;
+                ctx.memory_mut(|m| { if let Some(id)=m.focused(){m.surrender_focus(id);} });
             } else {
                 self.np_open = false;
             }

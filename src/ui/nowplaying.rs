@@ -1936,14 +1936,9 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
     } else if cover.clicked() {
         app.actions.push(Action::TogglePlay);
     }
-    // Picture in picture at the video's top right while it's pointed at, full screen at
-    // its bottom right.
+    // Full screen at the bottom right.
     if ui.rect_contains_pointer(picture) || hover > 0.0 {
         let over = if ui.rect_contains_pointer(picture) { 1.0 } else { hover };
-        let pip = pos2(picture.right() - 30.0, picture.top() + 30.0);
-        if corner_button(ui, pip, icon::PICTURE_IN_PICTURE, &crate::tr!("player-with-shortcut", action = crate::tr!("player-pip"), key = "Ctrl+M"), over).clicked() {
-            app.actions.push(Action::Mini(true));
-        }
         let full = pos2(picture.right() - 30.0, picture.bottom() - 30.0);
         if corner_button(ui, full, icon::EXPAND, &crate::tr!("player-with-shortcut", action = crate::tr!("player-full-screen"), key = "F"), over).clicked() {
             app.set_video_fullscreen(ui.ctx(), true);
@@ -2022,6 +2017,14 @@ const WAVE_H: f32 = 24.0;
 /// A seek bar on dark, its line through the middle of `hit`, filled in `fill`, thickening
 /// with a knob and the time under the pointer above it while pointed at or dragged.
 pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (pos, total): (f32, f32), fill: Color32) -> egui::Response {
+    seek_surface(app,ui,hit,id,(pos,total),fill,false)
+}
+
+pub(super) fn precision_line(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,times:(f32,f32),fill:Color32)->egui::Response {
+    seek_surface(app,ui,hit,id,times,fill,true)
+}
+
+fn seek_surface(app:&mut App,ui:&mut Ui,hit:Rect,id:egui::Id,(pos,total):(f32,f32),fill:Color32,horizon:bool)->egui::Response {
     let line_y = hit.center().y;
     let seek = ui.interact(hit, id, Sense::click_and_drag());
     let seek = if total > 0.0 { seek.on_hover_cursor(egui::CursorIcon::PointingHand) } else { seek };
@@ -2031,7 +2034,14 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
     let thick = 2.5 + 1.5 * lit;
     let track_r = Rect::from_center_size(pos2(hit.center().x, line_y), vec2(hit.width(), thick));
     let frac = if total > 0.0 { (pos / total).clamp(0.,1.) } else { 0.0 };
+    let frac=if seek.dragged_by(egui::PointerButton::Primary) && total>0. {
+        seek.interact_pointer_pos().map_or(frac,|p|((p.x-hit.left())/hit.width()).clamp(0.,1.))
+    }else{frac};
     let filled = Rect::from_min_size(track_r.min, vec2(track_r.width() * frac, thick));
+    if horizon {
+        let needle = seek.hover_pos().filter(|_| total > 0.).map_or(frac, |p| ((p.x-hit.left())/hit.width()).clamp(0.,1.));
+        super::console::horizon::ticks(ui,track_r,needle,lit);
+    } else {
     let rest = theme::glass(0.25);
     // The song's shape grows out of the line once it's known, and takes its place.
     let wave = app.waveform(total);
@@ -2053,6 +2063,7 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
         }
         ui.painter().add(gaps);
     }
+    }
     widgets::focus_ring(ui,&seek,hit,3.0);
     if seek.has_focus() && total>0.0 {
         ui.memory_mut(|m|m.set_focus_lock_filter(seek.id,egui::EventFilter{horizontal_arrows:true,..Default::default()}));
@@ -2062,7 +2073,7 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
     super::ab_loop::paint_loop(app, ui, track_r, total, pos, thick / 2.0, Color32::WHITE);
     super::ab_loop::loop_menu(app, ui, &seek, track_r, total, pos);
     if lit > 0.0 && total > 0.0 {
-        ui.painter().circle_filled(pos2(filled.right(), line_y), 6.5 * lit, fill);
+        if !horizon{ui.painter().circle_filled(pos2(filled.right(), line_y), 6.5 * lit, fill);}
         if let Some(p) = seek.hover_pos() {
             let t = ((p.x - track_r.left()) / track_r.width()).clamp(0.0, 1.0) * total;
             let g = widgets::time_galley(ui, &super::fmt_time(t as u32), theme::semibold(12.0), Color32::WHITE);
@@ -2204,9 +2215,6 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
     right.spacing_mut().item_spacing.x = 2.0;
     if icon_button(&mut right, icon::SHRINK, 20.0, &crate::tr!("player-with-shortcut", action = crate::tr!("player-exit-full-screen"), key = crate::tr!("settings-esc")), false).clicked() {
         app.set_fullscreen(&ctx, false);
-    }
-    if icon_button(&mut right, icon::PICTURE_IN_PICTURE, 19.0, &crate::tr!("player-with-shortcut", action = crate::tr!("player-pip"), key = "Ctrl+M"), false).clicked() {
-        app.actions.push(Action::Mini(true));
     }
     let fill_action = if app.video_fill { crate::tr!("player-fit-video") } else { crate::tr!("player-fill-video") };
     let fill_tip = crate::tr!("player-with-shortcut", action = fill_action, key = "Z");

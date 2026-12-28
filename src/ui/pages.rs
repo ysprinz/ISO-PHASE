@@ -2786,6 +2786,7 @@ pub(super) enum SettingsTab {
     Connections,
     Themes,
     Appearance,
+    #[allow(dead_code)] // Legacy settings stay readable, excluded from navigation and search.
     Mini,
     Playback,
     Sound,
@@ -2818,7 +2819,7 @@ mod tab_icons {
 
 impl SettingsTab {
     /// In the order they're listed.
-    pub(super) const ALL: [Self; 16] = [
+    pub(super) const ALL: [Self; 15] = [
         Self::General,
         Self::Downloads,
         Self::Shortcuts,
@@ -2826,7 +2827,6 @@ impl SettingsTab {
         Self::Connections,
         Self::Themes,
         Self::Appearance,
-        Self::Mini,
         Self::Playback,
         Self::Sound,
         Self::Equalizer,
@@ -2843,7 +2843,7 @@ impl SettingsTab {
         [
             (tr!("settings-group-app"), &[General, Downloads, Shortcuts]),
             (tr!("settings-group-accounts"), &[Account, Connections]),
-            (tr!("settings-group-look"), &[Themes, Appearance, Mini]),
+            (tr!("settings-group-look"), &[Themes, Appearance]),
             (tr!("settings-group-listening"), &[Playback, Sound, Equalizer, Lyrics, Videos, Content]),
             (tr!("settings-group-more"), &[Advanced, About]),
         ]
@@ -4643,10 +4643,11 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
 /// Settings › Appearance: the type, what's shown where, the background and how things move.
 fn settings_appearance(app: &mut App, ui: &mut Ui) {
     settings_section(ui,tr!("signal-deck"),None,None,|ui|{
-        setting_row(ui,tr!("signal-ultra"),Some(tr!("signal-ultra-help")),|ui|{
-            let (box_r,_)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
-            super::console::marks::draw(ui,box_r.center(),17.,super::console::marks::Mark::Modes,theme::text_dim());
-            toggle(ui,&mut app.compact_deck,tr!("signal-ultra"));
+        setting_row(ui,tr!("horizon-art"),Some(tr!("horizon-art-help")),|ui|{
+            let (r, _)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
+            super::console::marks::draw(ui,r.center(),17.,super::console::marks::Mark::Modes,theme::text_dim());
+            let mut enabled=!app.flat_bg;
+            if toggle(ui,&mut enabled,tr!("horizon-art")).changed(){app.flat_bg=!enabled;}
         });
     });
     settings_section(ui,tr!("signal-glyph"),None,None,|ui|{
@@ -5645,7 +5646,6 @@ fn settings_shortcuts(ui: &mut Ui) {
             (tr!("settings-shortcut-queue"), &["Q"]),
             (tr!("settings-shortcut-full-screen"), &["F / F11"]),
             (tr!("settings-shortcut-video-fill"), &["Z"]),
-            (tr!("settings-mini-player-on-off"), &[tr!("settings-ctrl"), "M"]),
             (tr!("settings-back-forward"), &[tr!("settings-alt"), "← / →"]),
             (tr!("settings-shortcut-back-forward-mouse"), &[tr!("settings-side-buttons")]),
             (tr!("settings-refresh-the-page"), &[tr!("settings-f5-ctrl-r")]),
@@ -5752,7 +5752,7 @@ fn settings_sign_off(app: &mut App, ui: &mut Ui) {
     ui.add_space(40.0);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
     icon_at(ui, crate::appicon::get(app.app_icon), Rect::from_center_size(pos2(rect.center().x, rect.top() + 22.0), vec2(44.0, 44.0)));
-    ui.painter().text(pos2(rect.center().x, rect.top() + 58.0), Align2::CENTER_CENTER, "SIGNAL", theme::bold(17.0), theme::text());
+    ui.painter().text(pos2(rect.center().x, rect.top() + 58.0), Align2::CENTER_CENTER, "ISO PHASE", theme::bold(17.0), theme::text());
     ui.painter().text(pos2(rect.center().x, rect.top() + 82.0), Align2::CENTER_CENTER, text, theme::regular(13.0), theme::text_dim());
 }
 

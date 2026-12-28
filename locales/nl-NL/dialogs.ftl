@@ -14,11 +14,11 @@ dialog-add-source-title = Deze bron toevoegen?
 dialog-add-source = Bron toevoegen
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = Dit thema installeren?
-dialog-theme-link-body = SIGNAL downloadt het thema { $id } uit de themagalerij en schakelt ernaartoe.
+dialog-theme-link-body = ISO PHASE downloadt het thema { $id } uit de themagalerij en schakelt ernaartoe.
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = Het vervangt je geïnstalleerde thema { $name }, dat dezelfde ID heeft.
 dialog-theme-link-install = Thema installeren
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = Van thema wisselen?
 dialog-theme-switch-body = Overschakelen naar het meegeleverde thema { $name }?
 dialog-theme-switch = Wisselen
@@ -32,7 +32,7 @@ dialog-theme-updates-later = Niet nu
 dialog-theme-updating = Bijwerken…
 dialog-theme-updated = Bijgewerkt
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name } ({ $host }) krijgt de titel en artiest van de nummers die je afspeelt en van die hierna, en van de nummers die je downloadt als je Downloaden van bronnen aanzet, en kan je IP-adres zien, of dat van je proxy als je er een gebruikt. SIGNAL levert geen bronnen en controleert ze niet. Voeg alleen bronnen toe die je vertrouwt en die je mag gebruiken.
+dialog-add-source-body = { $name } ({ $host }) krijgt de titel en artiest van de nummers die je afspeelt en van die hierna, en van de nummers die je downloadt als je Downloaden van bronnen aanzet, en kan je IP-adres zien, of dat van je proxy als je er een gebruikt. ISO PHASE levert geen bronnen en controleert ze niet. Voeg alleen bronnen toe die je vertrouwt en die je mag gebruiken.
 dialog-name = Naam
 dialog-my-playlist = Mijn afspeellijst
 dialog-search-playlists = Zoek in je afspeellijsten

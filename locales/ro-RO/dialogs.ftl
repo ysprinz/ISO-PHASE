@@ -13,11 +13,11 @@ dialog-add-source-title = Adaugi această sursă?
 dialog-add-source = Adaugă sursa
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = Instalezi această temă?
-dialog-theme-link-body = SIGNAL va descărca tema { $id } din galeria de teme și va trece la ea.
+dialog-theme-link-body = ISO PHASE va descărca tema { $id } din galeria de teme și va trece la ea.
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = Înlocuiește tema instalată { $name }, care are același ID.
 dialog-theme-link-install = Instalează tema
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = Schimbi tema?
 dialog-theme-switch-body = Treci la tema inclusă { $name }?
 dialog-theme-switch = Schimbă
@@ -30,7 +30,7 @@ dialog-theme-update-all = Actualizează tot
 dialog-theme-updates-later = Nu acum
 dialog-theme-updating = Se actualizează…
 dialog-theme-updated = Actualizată
-dialog-add-source-body = { $name } ({ $host }) va primi titlul și artistul fiecărei piese pe care o redai, precum și ale pieselor care urmează. Dacă activezi „Descarcă din surse”, va primi aceste informații și pentru piesele pe care le descarci. Sursa îți poate vedea adresa IP sau, dacă folosești un proxy, adresa IP a acestuia. SIGNAL nu oferă și nu verifică surse. Adaugă doar surse în care ai încredere și pe care ai dreptul să le folosești.
+dialog-add-source-body = { $name } ({ $host }) va primi titlul și artistul fiecărei piese pe care o redai, precum și ale pieselor care urmează. Dacă activezi „Descarcă din surse”, va primi aceste informații și pentru piesele pe care le descarci. Sursa îți poate vedea adresa IP sau, dacă folosești un proxy, adresa IP a acestuia. ISO PHASE nu oferă și nu verifică surse. Adaugă doar surse în care ai încredere și pe care ai dreptul să le folosești.
 dialog-name = Nume
 dialog-my-playlist = Playlistul meu
 dialog-search-playlists = Caută în playlisturile tale

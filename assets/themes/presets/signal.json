@@ -1,11 +1,11 @@
 {
   "id": "signal",
-  "name": "Signal",
+  "name": "ISO PHASE",
   "creators": [
     "AERI fork"
   ],
   "source": "AERI fork",
-  "blurb": "Black canvas, crisp artwork and a dot-matrix wordmark. A single red line marks playback.",
+  "blurb": "Horizon • Adaptive controls, a precision timeline and cover-matched Studio.",
   "accent": "#FF3030",
   "background": {
     "mode": "solid",
@@ -42,8 +42,8 @@
   },
   "chrome": {
     "player_bar": "floating",
-    "bar_height": 72,
-    "bar_radius": 11,
+    "bar_height": 84,
+    "bar_radius": 16,
     "bar_margin": [
       22,
       14
@@ -65,7 +65,7 @@
     "bar_title_px": 15,
     "bar_byline_px": 13,
     "bar_color": "#111111",
-    "bar_max_px": 1220,
+    "bar_max_px": 1420,
     "progress_inset": 26,
     "progress_at": "bottom"
   },
@@ -147,7 +147,7 @@
       "radius": 4
     },
     "top_bar": {
-      "logo_text": "SIGNAL",
+      "logo_text": "ISO PHASE",
       "logo_in_bar": true
     },
     "page_rise_px": 10,

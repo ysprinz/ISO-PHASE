@@ -111,7 +111,6 @@ ui-all-downloaded = Semua lagu sudah ada di komputer ini
 ui-export-playlist = Ekspor
 ui-all-episodes-downloaded = Semua episode sudah ada di komputer ini
 ui-keep-downloaded = Tetap terunduh
-ui-mini-shortcut = Pemutar mini (Ctrl+M)
 ui-back-normal = Kembali ke normal
 ui-find-list = Cari di daftar ini
 ui-find-count = { $found } dari { $total }

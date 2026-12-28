@@ -101,18 +101,33 @@ pub(crate) fn startup(ctx: &Context, start: &mut Option<f64>, now: f64, accent: 
         0.,
         egui::Color32::from_black_alpha((opacity * 255.) as u8),
     );
-    let ink = theme::with_alpha(egui::Color32::WHITE, Curve::Enter.at(age * 3.) * opacity);
+    let align = Curve::Emphasized.at(age / 0.48);
+    let lit = Curve::Enter.at((age - 0.24) * 6.);
+    let ink = theme::with_alpha(
+        egui::Color32::WHITE,
+        Curve::Enter.at((age - 0.18) * 5.) * opacity,
+    );
     let mark = p.text(
-        r.center(),
+        r.center() + egui::vec2(29., 0.),
         egui::Align2::CENTER_CENTER,
         crate::BRAND,
-        theme::signature(44.),
+        theme::bold(34.),
         ink,
     );
-    let lit = Curve::Enter.at((age - 0.2) * 5.);
-    p.circle_filled(
-        mark.right_center() + egui::vec2(8., 12.),
-        3.5 * lit,
+    let origin = mark.left_center() - egui::vec2(56., 20.);
+    phase_mark(
+        &p,
+        origin,
+        40.,
+        1. - align,
+        theme::with_alpha(egui::Color32::WHITE, opacity * Curve::Enter.at(age * 8.)),
+    );
+    p.rect_filled(
+        egui::Rect::from_min_size(
+            mark.right_center() + egui::vec2(6., 6.),
+            egui::Vec2::splat(6.),
+        ),
+        0.,
         theme::with_alpha(accent, opacity * lit),
     );
     ctx.request_repaint();
@@ -183,4 +198,36 @@ pub(crate) fn replacement(ctx: &Context, slot: Id, key: Id) -> f32 {
         ctx.request_repaint();
     }
     t
+}
+
+/// Each band is split into convex pieces at its bend.
+pub(crate) fn phase_mark(
+    p: &egui::Painter,
+    at: egui::Pos2,
+    side: f32,
+    offset: f32,
+    ink: egui::Color32,
+) {
+    let bands: &[(f32, &[(u8, u8)])] = &[
+        (-8., &[(0, 0), (28, 0), (16, 12), (0, 12)]),
+        (6., &[(0, 18), (18, 18), (22, 30), (0, 30)]),
+        (6., &[(18, 18), (36, 0), (48, 0), (48, 4), (22, 30)]),
+        (-5., &[(0, 36), (24, 36), (28, 48), (0, 48)]),
+        (-5., &[(24, 36), (48, 12), (48, 28), (28, 48)]),
+        (8., &[(36, 48), (48, 36), (48, 48)]),
+    ];
+    let mut mesh = egui::Mesh::default();
+    for &(shift, points) in bands {
+        let start = mesh.vertices.len() as u32;
+        for &(x, y) in points {
+            mesh.colored_vertex(
+                at + egui::vec2(x as f32 + offset * shift, y as f32) * (side / 48.),
+                ink,
+            );
+        }
+        for j in 2..points.len() as u32 {
+            mesh.add_triangle(start, start + j - 1, start + j);
+        }
+    }
+    p.add(mesh);
 }

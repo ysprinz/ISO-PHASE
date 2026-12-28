@@ -472,14 +472,14 @@ impl<'a> Canvas<'a> {
         self.shapes.push(Shape::mesh(mesh));
     }
 
-    /// "SIGNAL · aerimusic.app", small, with its right edge at `pos`'s.
+    /// "ISO PHASE · aerimusic.app", small, with its right edge at `pos`'s.
     pub fn wordmark(&mut self, pos: Pos2, align: Align2, size: f32, pal: &Palette) {
-        let name = self.measure("SIGNAL", st(size, W::Bold, pal.ink));
+        let name = self.measure("ISO PHASE", st(size, W::Bold, pal.ink));
         let rest = format!("  ·  {}", SITE);
         let rest_w = self.measure(&rest, st(size, W::Medium, pal.dim)).x;
         let whole = vec2(name.x + rest_w, name.y);
         let r = align.anchor_size(pos, whole);
-        self.text(r.left_top(), Align2::LEFT_TOP, "SIGNAL", st(size, W::Bold, pal.ink));
+        self.text(r.left_top(), Align2::LEFT_TOP, "ISO PHASE", st(size, W::Bold, pal.ink));
         self.text(pos2(r.left() + name.x, r.top()), Align2::LEFT_TOP, &rest, st(size, W::Medium, pal.dim));
     }
 }
@@ -1202,7 +1202,7 @@ pub fn slide(c: &mut Canvas, index: usize, s: &Stats, pal: &Palette) {
         let r = Rect::from_min_size(pos2(PAD + i as f32 * (seg + 12.0), 60.0), vec2(seg, 8.0));
         c.fill(r, 4.0, if i <= index { top } else { top.gamma_multiply(0.28) });
     }
-    c.text(pos2(PAD, size.y - 60.0), Align2::LEFT_BOTTOM, "SIGNAL", st(36.0, W::Heavy, foot));
+    c.text(pos2(PAD, size.y - 60.0), Align2::LEFT_BOTTOM, "ISO PHASE", st(36.0, W::Heavy, foot));
     c.text(pos2(size.x - PAD, size.y - 60.0), Align2::RIGHT_BOTTOM, SITE, st(32.0, W::Semibold, foot));
 }
 

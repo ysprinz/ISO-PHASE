@@ -110,7 +110,6 @@ ui-all-downloaded = すべての曲がこのパソコンに保存されていま
 ui-export-playlist = エクスポート
 ui-all-episodes-downloaded = すべてのエピソードがこのパソコンに保存されています
 ui-keep-downloaded = ダウンロードを維持
-ui-mini-shortcut = ミニプレーヤー（Ctrl+M）
 ui-back-normal = 通常の再生設定に戻す
 ui-find-list = この一覧内を検索
 ui-find-count = { $total } 件中 { $found } 件

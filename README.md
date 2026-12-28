@@ -1,41 +1,48 @@
-<img src="assets/icon/signal.png" width="116" alt="SIGNAL logo">
+<img src="assets/iso-phase/app.svg" width="96" alt="ISO PHASE">
 
-# SIGNAL v2.2 — Precision in Motion
+# ISO PHASE v3.0 — HORIZON
 
-A native desktop music player for Linux. Tune Discover by mood, inspect the queue, switch between Artwork, Immersive and Studio, or use the floating mini player.
+A native Rust music player for Linux. Discover music, tune recommendations by mood, manage the queue and read synchronized lyrics in Studio. One full-width Horizon player keeps transport controls, elapsed time and a precision seek ruler in view.
 
-**Based on [Aeri](https://github.com/grapedjuice/aeri).** Credit to the original developers and contributors. SIGNAL redesigns the interface around Aeri’s playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
+**Based on [Aeri](https://github.com/grapedjuice/aeri).** Credit to the original developers and contributors for the playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
 
-Studio contains synchronized lyrics. Select Fluid, Minimal or Reduced in **Settings → Appearance → Motion**. The changes on this branch are available from source. The downloadable 2.1 build predates them.
+![Discover with the expanded sidebar](docs/images/discover.webp)
 
-## [Download SIGNAL 2.1 for Linux](https://github.com/ysprinz/SIGNAL/releases/tag/v2.1.0)
+## Install or update on Linux x86-64
 
-Download the Linux x86_64 archive and SHA256SUMS to the same folder. Run the following from that folder.
+Quit the old player. For a first install or an upgrade from the 2.x portable release, download the [installer](https://github.com/ysprinz/SIGNAL/releases/latest/download/update.sh) and run it. Review the script first if you prefer.
 
 ```sh
-sha256sum -c SHA256SUMS
-tar -xzf signal-2.1.0-linux-x86_64.tar.gz
-cd signal-2.1.0-linux-x86_64
-./signal
+curl -fL https://github.com/ysprinz/SIGNAL/releases/latest/download/update.sh -o iso-phase-update.sh && bash iso-phase-update.sh
 ```
 
-The portable build uses system libraries for GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa on Fedora 45. Other distributions may need to build from source. The launcher uses software rendering by default. Try `SIGNAL_GPU=1 ./signal` to use your system graphics settings. The 2.1 profile is separate from the earlier preview.
+For future updates of this installed release run
 
-## SIGNAL · live Linux launcher
+```sh
+~/.local/bin/iso-phase --update
+```
 
-The SIGNAL icon combines a vinyl record, a waveform S and a red position marker. The desktop launcher uses a separate data profile and leaves other installed music players alone.
+The installer verifies the archive against SHA256SUMS, checks shared libraries, and switches the local launcher to the new build. Previous builds remain under the XDG data directory in `iso-phase-releases`. It leaves live developer launchers and custom entries alone. The player reuses the 2.1 portable profile, or the preview profile when it is the only one present. Set `YTM_DATA_DIR` to select a different existing profile. Profiles are never merged.
 
-After installing the build dependencies below, run these commands in a trusted checkout with Python 3, ImageMagick and desktop-file-utils installed.
+For a portable copy, download the [archive](https://github.com/ysprinz/SIGNAL/releases/latest/download/iso-phase-linux-x86_64.tar.gz) and [checksums](https://github.com/ysprinz/SIGNAL/releases/latest/download/SHA256SUMS) together. Run `sha256sum -c --ignore-missing SHA256SUMS`, extract the archive, then run `./iso-phase` inside its folder. The Linux build uses GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa. Older distributions may need a source build.
+
+![Studio and synchronized lyrics](docs/images/studio.webp)
+
+[Queue](docs/images/queue.webp) · [Small window](docs/images/small.webp) · [Release notes](https://github.com/ysprinz/SIGNAL/releases/tag/v3.0.0)
+
+## Live Linux launcher
+
+For a developer installation use `git pull --ff-only` from a clean checkout before rebuilding. Build from this checkout using the prerequisites below, Python 3 and desktop-file-utils.
 
 ```sh
 CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --config 'profile.dev.package."*".opt-level=0'
-./linux/install-signal.sh
-gtk-launch io.github.ysprinz.SIGNAL
+./linux/install-iso-phase.sh
+gtk-launch io.github.ysprinz.IsoPhase
 ```
 
-Keep the checkout in place. While SIGNAL is running, saved changes under `src`, `assets`, `locales` and `site/badge`, or to the Cargo manifests and build script, trigger a locked offline build. New code runs automatically after a successful build. The app waits for playback to pause before closing and reopening. A failed build leaves the previous version running. Only use this mode with source you trust. No remote polling or automatic Git pushes occur.
+Keep the checkout in place. While ISO PHASE is running, saved changes under `src`, `assets`, `locales` and `site/badge`, or to the Cargo manifests and build script, trigger a locked offline build. New code runs automatically after a successful build. The app waits for playback to pause before closing and reopening. A failed build leaves the previous version running. Only use this mode with source you trust. No remote polling or automatic Git pushes occur.
 
-The launcher and desktop entry are installed for the current user. The log is under `$XDG_CACHE_HOME/signal-frequency/build.log` (normally `~/.cache/signal-frequency/build.log`). Settings live under `$XDG_DATA_HOME/signal-frequency`. Override the default software rendering with `SIGNAL_GPU=1`.
+The launcher and desktop entry are installed for the current user. The log is under `$XDG_CACHE_HOME/signal-frequency/build.log` (normally `~/.cache/signal-frequency/build.log`). Settings live under `$XDG_DATA_HOME/signal-frequency`. Override the default software rendering with `ISO_PHASE_GPU=1`.
 
 ## Local development
 
@@ -50,7 +57,7 @@ sudo apt install build-essential pkg-config perl libasound2-dev libgtk-3-dev lib
 From this directory run
 
 ```sh
-export YTM_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/signal-2.2"
+export YTM_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/iso-phase-dev"
 cargo build --locked
 ./target/debug/ytm-rs
 cargo test --locked
@@ -62,11 +69,12 @@ The internal executable name remains `ytm-rs`. For a blank window on a hybrid gr
 
 ## Controls
 
-- **Ctrl K** opens commands. **Ctrl M** opens the mini player.
+- **Ctrl K** opens commands.
 - Select a mood with the pointer or use the arrow keys, Home or End on the focused tuner. Drag and release to snap to a mood.
 - Click the artwork or track information to toggle Now Playing. Focus the seek bar and press Left or Right to seek five seconds.
 - Drag or scroll on the dial, use Up and Down while focused, or click its center to toggle mute. The More menu also offers a volume slider.
-- Change density from More or Settings → Appearance → Playback dock. More also opens the expanded legacy controls. Use the top handle to return.
+- Use More to reach additional playback controls, including actions that move there at narrow widths. Escape returns from extended controls.
+- Toggle artwork backgrounds in **Settings → Appearance**. Choose Fluid, Minimal or Reduced under Motion.
 - Profile-dependent library and recommendation features need sign-in. Hosted lyrics and Last.fm integrations that require private build credentials are unavailable by default. No private keys or listening sessions belong in this checkout.
 
-[Design system](DESIGN_SYSTEM.md) · [Motion](MOTION_SYSTEM.md) · [Changes](CHANGELOG.md) · [Local QA](TESTING.md) · [GPL-3.0-only](LICENSE)
+[Brand](BRAND.md) · [Design system](DESIGN_SYSTEM.md) · [Motion](MOTION_SYSTEM.md) · [Changes](CHANGELOG.md) · [Local QA](TESTING.md) · [GPL-3.0-only](LICENSE)

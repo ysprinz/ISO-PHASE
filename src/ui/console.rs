@@ -1,4 +1,5 @@
 //! Spatial primitives shared by the workspace, archive and player.
+pub(super) mod horizon;
 pub(super) mod marks;
 pub(super) mod motion;
 pub(super) mod profile;
@@ -114,9 +115,20 @@ pub(super) fn dock(app: &mut App, ui: &mut Ui) {
                 || (i == 2
                     && matches!(app.page,Page::Library(t) if !matches!(t,LibTab::History|LibTab::Songs)))
         };
-        let k = theme::anim_bool(ui.ctx(), response.id.with("sel"), active, motion::TOGGLE).clamp(0.0, 1.0);
-        let h = theme::anim_bool(ui.ctx(), response.id.with("h"), response.hovered(), motion::HOVER);
-        let press = theme::anim_bool(ui.ctx(), response.id.with("press"), response.is_pointer_button_down_on(), motion::PRESS);
+        let k = theme::anim_bool(ui.ctx(), response.id.with("sel"), active, motion::TOGGLE)
+            .clamp(0.0, 1.0);
+        let h = theme::anim_bool(
+            ui.ctx(),
+            response.id.with("h"),
+            response.hovered(),
+            motion::HOVER,
+        );
+        let press = theme::anim_bool(
+            ui.ctx(),
+            response.id.with("press"),
+            response.is_pointer_button_down_on(),
+            motion::PRESS,
+        );
         let rad = size * 0.4 - 2. * press * theme::motion_amount();
         ui.painter().circle_filled(
             center,
@@ -215,7 +227,7 @@ fn local_time() -> (i64, i64) {
 pub(super) fn mast(ui: &mut Ui, accent: Color32) {
     let w = ui.available_width();
     let px = (w * 0.065).clamp(28.0, 48.0);
-    let (r, _) = ui.allocate_exact_size(vec2(w, px * 1.42 + 34.0), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(w, px * 1.42 + 41.0), Sense::hover());
     if !ui.is_rect_visible(r) {
         return;
     }
@@ -226,7 +238,11 @@ pub(super) fn mast(ui: &mut Ui, accent: Color32) {
         _ => crate::tr!("signal-eve"),
     };
     let p = ui.painter();
-    p.circle_filled(r.min + vec2(4.0, 15.0), 3.6, accent);
+    p.rect_filled(
+        Rect::from_min_size(r.min + vec2(1., 12.), Vec2::splat(6.)),
+        0.,
+        accent,
+    );
     p.text(
         r.min + vec2(18.0, 15.0),
         Align2::LEFT_CENTER,
@@ -269,7 +285,12 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
         .iter()
         .position(|c| c.selected)
         .map_or(0, |i| i + 1);
-    let selected = motion::spring(ui.ctx(), id.with("station"), active as f32, motion::PRECISION);
+    let selected = motion::spring(
+        ui.ctx(),
+        id.with("station"),
+        active as f32,
+        motion::PRECISION,
+    );
     egui::ScrollArea::horizontal()
         .id_salt(id)
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -340,7 +361,9 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
                     );
                 }
                 let emphasis = (1. - (selected - i as f32).abs()).clamp(0., 1.);
-                let color = if b.hovered() { theme::text() } else {
+                let color = if b.hovered() {
+                    theme::text()
+                } else {
                     theme::lerp_color(theme::text_dim(), theme::text(), emphasis)
                 };
                 let g = widgets::galley(ui, name, theme::semibold(12.5), color, step - 5.0);
@@ -405,27 +428,22 @@ pub(super) fn idle(app: &mut App, ui: &Ui, r: Rect) {
     let c = r.center();
     let id = ui.scope_id().with("idle-deck");
     let label = crate::tr!("signal-idle");
-    let x = r.left() + 44.0;
-    vinyl(ui, pos2(x, c.y), 23.0, a, -0.72);
-    if r.width() > 360.0 {
-        widgets::text_at(
-            ui,
-            pos2(x + 36.0, c.y - 20.0),
-            label,
-            theme::semibold(16.0),
-            theme::text(),
-            r.width() * 0.45,
-        );
-        widgets::text_at(
-            ui,
-            pos2(x + 36.0, c.y + 3.0),
-            crate::tr!("signal-idle-detail"),
-            theme::regular(12.0),
-            theme::text_dim(),
-            r.width() * 0.45,
-        );
-    }
-    let find = Rect::from_center_size(pos2(r.right() - 102.0, c.y), vec2(160.0, 42.0));
+    motion::phase_mark(
+        ui.painter(),
+        pos2(r.left() + 17., c.y - 10.),
+        20.,
+        0.,
+        theme::text(),
+    );
+    let find = Rect::from_center_size(pos2(r.right() - 70., c.y), vec2(120., 34.));
+    widgets::text_at(
+        ui,
+        pos2(r.left() + 50., c.y - 9.),
+        label,
+        theme::semibold(14.),
+        theme::text(),
+        (find.left() - r.left() - 54.).max(1.),
+    );
     let b = hit(ui, find, id, crate::tr!("settings-search"));
     ui.painter()
         .rect_filled(find, 24.0, if b.hovered() { a } else { theme::text() });
@@ -445,18 +463,6 @@ pub(super) fn idle(app: &mut App, ui: &Ui, r: Rect) {
     );
     if b.clicked() {
         app.search_refocus = true;
-    }
-    if r.width() > 600.0 {
-        let n = ((find.left() - c.x - 22.0) / 7.0) as usize;
-        for j in 0..n {
-            for i in -2..=2 {
-                ui.painter().circle_filled(
-                    pos2(c.x + j as f32 * 7.0, c.y + i as f32 * 7.0),
-                    1.35,
-                    theme::glass(0.2),
-                );
-            }
-        }
     }
 }
 
@@ -506,7 +512,11 @@ fn secondary(
     );
     ui.painter().circle_filled(c, 14., theme::glass(h * 0.065));
     let size = 16. + (h - 2. * press) * theme::motion_amount();
-    let direction = match g { icon::SKIP_BACK => -1., icon::SKIP_FORWARD => 1., _ => 0. };
+    let direction = match g {
+        icon::SKIP_BACK => -1.,
+        icon::SKIP_FORWARD => 1.,
+        _ => 0.,
+    };
     let c = c + vec2(direction * 2. * press * theme::motion_amount(), 0.);
     if g == icon::MONITOR_SPEAKER {
         marks::draw(ui, c, size, marks::Mark::Output, ink);
@@ -555,11 +565,11 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     let Some(t) = app.current().cloned() else {
         return false;
     };
-    if r.width() < 560. || app.phone_plays() || app.tempo_on {
+    if r.width() < 405. || app.phone_plays() || app.tempo_on {
         return false;
     }
     let id = ui.scope_id().with("transport-deck");
-    if ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
+    if app.extended_controls {
         super::shell::player_bar(app, ui, now);
         let close = Rect::from_center_size(pos2(r.center().x, r.top() + 7.), vec2(48., 14.));
         let b = hit(ui, close, id.with("less"), crate::tr!("signal-compact"))
@@ -567,42 +577,32 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         ui.painter()
             .rect_filled(close.shrink2(vec2(4., 5.)), 2., theme::glass(0.44));
         if b.clicked() {
-            ui.data_mut(|d| d.insert_temp(id, false));
+            app.extended_controls = false;
         }
         return true;
     }
-    let compact = app.compact_deck || r.width() < 714.;
-    let k = motion::spring(
-        ui.ctx(),
-        id.with("density"),
-        f32::from(compact),
-        motion::LAYOUT,
-    )
-    .clamp(0., 1.);
-    let r = r.with_min_y((r.bottom() - (72. - 16. * k)).max(r.top()));
+    let slot = r;
+    let compact = slot.width() < 810.;
+    let narrow = slot.width() < 620.;
+    horizon::paint(ui, r);
+    ui.interact(r, id.with("surface"), Sense::hover());
     let a = app.accent_color();
-    let mid = r.center();
-    let half = (r.width() * 0.20).clamp(116., 230.);
-    let left = r.with_max_x(mid.x - half - 6.);
-    let center = r.with_min_x(mid.x - half).with_max_x(mid.x + half);
-    let right = r.with_min_x(mid.x + half + 6.);
-    for area in [left, center, right] {
-        ui.painter().rect_filled(area, 10., material(false));
-        ui.painter().rect_stroke(
-            area,
-            10.,
-            Stroke::new(1., theme::glass(0.105)),
-            egui::StrokeKind::Inside,
-        );
-    }
-    let heart = left.width() > 192.;
-    let song_area = left.with_max_x(left.right() - if heart { 40. } else { 0. });
-    let song = hit(ui, song_area.shrink(2.), id.with("song"), &t.title);
-    let side = 48. - 10. * k;
-    let art = Rect::from_center_size(
-        left.left_center() + vec2(side * 0.5 + 10., 0.),
-        Vec2::splat(side),
+    let mid = r.center() - vec2(0., 10.);
+    let gap = if narrow {
+        32.
+    } else {
+        (slot.width() * 0.048).clamp(36., 48.)
+    };
+    let transport = mid.x + if narrow { slot.width() * 0.08 } else { 0. };
+    let heart = !narrow;
+    let expanded_end = transport - gap * (if compact { 1. } else { 2. }) - 26.;
+    let song_area = Rect::from_min_max(
+        r.min + vec2(4., 2.),
+        pos2(expanded_end - if narrow { 0. } else { 37. }, mid.y + 23.),
     );
+    let song = hit(ui, song_area, id.with("song"), &t.title);
+    let side = 44.;
+    let art = Rect::from_center_size(pos2(r.left() + 12. + side / 2., mid.y), Vec2::splat(side));
     let stamp = ui.ctx().cumulative_frame_nr();
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("dock-art"), (stamp, art)));
     super::cover_fade::show(ui, "deck-song", &t, |ui, t| {
@@ -613,7 +613,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     }
     super::bar_swipe::swipe(app, ui.ctx(), song_area, "bar", None);
     let at = pos2(art.right() + 11., mid.y - 18.);
-    let width = song_area.right() - at.x - 6.;
+    let width = (song_area.right() - at.x - 6.).max(1.);
     let change = motion::replacement(ui.ctx(), id.with("identity"), egui::Id::unique(&t.id));
     let at = at + vec2(0., 3. * (1. - change) * theme::motion_amount());
     let opacity = ui.opacity();
@@ -636,7 +636,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     ui.set_opacity(opacity);
     let liked = app.heard_liked();
     if heart {
-        let c = left.right_center() - vec2(23., 0.);
+        let c = pos2(expanded_end - 18., mid.y);
         let label = if liked {
             crate::tr!("ui-unlike")
         } else {
@@ -673,8 +673,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
             app.actions.push(act);
         }
     }
-    let y = mid.y - 8.;
-    let gap = (half / 3.25).min(53.) - 3. * k;
+    let y = mid.y;
     let playing = app.playing();
     let repeat = app.queue.repeat;
     for (i, (g, label, on)) in [
@@ -710,9 +709,9 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         if compact && (i == 0 || i == 4) {
             continue;
         }
-        let c = pos2(mid.x + (i as f32 - 2.) * gap, y);
+        let c = pos2(transport + (i as f32 - 2.) * gap, y);
         let b = if i == 2 {
-            let radius = 19. - 4. * k;
+            let radius = if narrow { 16. } else { 19. };
             let b = hit(
                 ui,
                 Rect::from_center_size(c, Vec2::splat(radius * 2.)),
@@ -763,48 +762,57 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
             ui.painter().circle_filled(c + vec2(10., -9.), 2., a);
         }
     }
+    ui.set_opacity(opacity);
     let times = super::nowplaying::song_times(app, &t);
-    let inset = if times.1 >= 3600. { 57. } else { 42. };
+    let inset = if times.1 >= 3600. { 73. } else { 58. };
     let line = Rect::from_center_size(
-        pos2(mid.x, r.bottom() - 11. + k),
-        vec2(center.width() - 2. * inset, 16.),
+        pos2(r.center().x, r.bottom() - 15.),
+        vec2((r.width() - 2. * inset).max(10.), 20.),
     );
-    super::nowplaying::seek_line(app, ui, line, id.with("seek"), times, a);
+    super::nowplaying::precision_line(app, ui, line, id.with("seek"), times, a);
     for (x, sec) in [
-        (center.left() + inset * 0.5, times.0),
-        (center.right() - inset * 0.5, times.1),
+        (r.left() + inset * 0.5, times.0),
+        (r.right() - inset * 0.5, times.1),
     ] {
         ui.painter().text(
             pos2(x, line.center().y),
             Align2::CENTER_CENTER,
             super::fmt_time(sec as u32),
-            FontId::monospace(10.5),
+            FontId::monospace(11.),
             theme::text_dim(),
         );
     }
-    super::instrument::volume_dial(
-        app,
-        ui,
-        right.left_center() + vec2(38. - 6. * k, 0.),
-        25. - 4. * k,
-    );
-    let gap = ((right.width() - 70.) / if compact { 2. } else { 4. }).clamp(31., 48.);
-    let end = right.right_center() - vec2(23., 0.);
-    let output = secondary(
-        ui,
-        end - vec2(gap, 0.),
-        id.with("device"),
-        icon::MONITOR_SPEAKER,
-        crate::tr!("settings-output-device"),
-        app.destination.kind().is_some(),
-        a,
-    );
-    super::pages::play_on_menu(
-        app,
-        output.clicked(),
-        widgets::menu_popup(&output).align(egui::RectAlign::TOP_END),
-        320.,
-    );
+    let gap = if compact {
+        33.
+    } else {
+        (slot.width() * 0.038).clamp(34., 44.)
+    };
+    let end = pos2(r.right() - 25., mid.y);
+    if !narrow {
+        super::instrument::volume_dial(
+            app,
+            ui,
+            end - vec2(gap * if compact { 2.4 } else { 4.35 }, 0.),
+            21.,
+        );
+    }
+    if !narrow {
+        let output = secondary(
+            ui,
+            end - vec2(gap, 0.),
+            id.with("device"),
+            icon::MONITOR_SPEAKER,
+            crate::tr!("settings-output-device"),
+            app.destination.kind().is_some(),
+            a,
+        );
+        super::pages::play_on_menu(
+            app,
+            output.clicked(),
+            widgets::menu_popup(&output).align(egui::RectAlign::TOP_END),
+            320.,
+        );
+    }
     if !compact {
         if secondary(
             ui,
@@ -824,7 +832,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
             end - vec2(2. * gap, 0.),
             id.with("lyrics"),
             icon::MIC_VOCAL,
-            crate::tr!("settings-lyrics"),
+            crate::tr!("signal-studio"),
             app.np_open && app.np_tab == super::NpTab::Lyrics,
             a,
         )
@@ -864,7 +872,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
                 if widgets::menu_action(ui, Some(icon::LIST_MUSIC), crate::tr!("ui-queue")) {
                     app.toggle_queue();
                 }
-                if widgets::menu_action(ui, Some(icon::MIC_VOCAL), crate::tr!("settings-lyrics")) {
+                if widgets::menu_action(ui, Some(icon::MIC_VOCAL), crate::tr!("signal-studio")) {
                     app.toggle_lyrics();
                 }
             }
@@ -889,22 +897,19 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
                     app.audio.set_volume(v);
                 }
             });
-            if widgets::menu_action(
-                ui,
-                Some(icon::PICTURE_IN_PICTURE),
-                crate::tr!("ui-mini-shortcut"),
-            ) {
-                app.actions.push(Action::Mini(true));
-            }
-            if widgets::menu_choice(ui, crate::tr!("signal-ultra"), app.compact_deck) {
-                app.compact_deck = !app.compact_deck;
+            if narrow
+                && widgets::menu_choice(ui, crate::tr!("ui-like-song"), liked)
+                && let Some(act) = app.heard_like_action(!liked)
+            {
+                app.actions.push(act);
             }
             if widgets::menu_action(ui, Some(icon::HEADPHONES), crate::tr!("signal-advanced")) {
-                ui.data_mut(|d| d.insert_temp(id, true));
+                app.extended_controls = true;
             }
             widgets::menu_divider(ui);
             widgets::song_menu(ui, &t, None, liked, None, None, &mut app.actions);
         });
+    ui.set_opacity(opacity);
     true
 }
 

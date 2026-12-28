@@ -14,11 +14,11 @@ dialog-add-source-title = यह स्रोत जोड़ें?
 dialog-add-source = स्रोत जोड़ें
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = यह थीम इंस्टॉल करें?
-dialog-theme-link-body = SIGNAL थीम गैलरी से थीम { $id } डाउनलोड करेगा और उस पर स्विच करेगा।
+dialog-theme-link-body = ISO PHASE थीम गैलरी से थीम { $id } डाउनलोड करेगा और उस पर स्विच करेगा।
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = यह इंस्टॉल थीम { $name } की जगह लेती है, जिसका वही ID है।
 dialog-theme-link-install = थीम इंस्टॉल करें
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = थीम बदलें?
 dialog-theme-switch-body = पहले से मौजूद थीम { $name } पर स्विच करें?
 dialog-theme-switch = बदलें
@@ -32,7 +32,7 @@ dialog-theme-updates-later = अभी नहीं
 dialog-theme-updating = अपडेट हो रहा है…
 dialog-theme-updated = अपडेट हो गया
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name } ({ $host }) को उन गानों का शीर्षक और कलाकार भेजा जाएगा जिन्हें आप चलाते हैं और जो आगे कतार में हैं, और जिन्हें आप डाउनलोड करते हैं अगर आप स्रोतों से डाउनलोड चालू करते हैं, और वह आपका IP पता देख सकता है, या प्रॉक्सी का अगर आप उसका इस्तेमाल करते हैं। SIGNAL स्रोत नहीं देता और न ही जाँचता है। केवल वे स्रोत जोड़ें जिन पर आप भरोसा करते हैं और जिनके इस्तेमाल का आपको अधिकार है।
+dialog-add-source-body = { $name } ({ $host }) को उन गानों का शीर्षक और कलाकार भेजा जाएगा जिन्हें आप चलाते हैं और जो आगे कतार में हैं, और जिन्हें आप डाउनलोड करते हैं अगर आप स्रोतों से डाउनलोड चालू करते हैं, और वह आपका IP पता देख सकता है, या प्रॉक्सी का अगर आप उसका इस्तेमाल करते हैं। ISO PHASE स्रोत नहीं देता और न ही जाँचता है। केवल वे स्रोत जोड़ें जिन पर आप भरोसा करते हैं और जिनके इस्तेमाल का आपको अधिकार है।
 dialog-name = नाम
 dialog-my-playlist = मेरी प्लेलिस्ट
 dialog-search-playlists = अपनी प्लेलिस्ट खोजें

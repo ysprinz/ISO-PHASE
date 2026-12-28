@@ -1,4 +1,32 @@
-# SIGNAL v2.2 validation
+# ISO PHASE 3.0.0 validation
+
+Locked development and optimized Linux x86-64 builds completed. The full suite passed 2,348 tests with 55 ignored. Tested on Fedora 45 using Weston and Mesa software rendering. The desktop launcher was checked on Hyprland with a 1440 × 900 floating window and ISO PHASE MPRIS identity.
+
+The optimized build was checked at 1440 × 900 and 760 × 480. The sidebar and rail each show a single wordmark. Tests exercised the queue, seek drag, volume, Studio lyrics and settings with isolated profiles and a muted fixture. The new images are captures of those sessions. Track and lyric test data are illustrative.
+
+## Before and after
+
+One paired run per view, using the same release flags and Wayland buffer attachment timings. Numbers include resizing, startup and idle intervals. Lower gaps are preferable. System load and cache state can affect these results.
+
+| View | Version | Median gap ms | p95 ms | CPU seconds | Peak MiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Discover | 2.2 | 27.65 | 49.17 | 27.16 | 224.3 |
+| Discover | 3.0 | 25.07 | 45.70 | 19.43 | 225.3 |
+| Studio | 2.2 | 17.24 | 32.16 | 24.18 | 208.3 |
+| Studio | 3.0 | 17.29 | 30.51 | 25.08 | 208.3 |
+
+Studio median intervals were similar and CPU time increased slightly. The Discover wheel interval median went from 35.28 to 28.92 ms. Software rendering did not sustain 60 FPS. The combined seek, volume and Studio transition run measured 18.34 ms median and 43.83 ms p95. These results do not predict hardware GPU performance.
+
+## Build and limitations
+
+```sh
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1 cargo build --release --locked
+bash linux/package.sh
+```
+
+The prebuilt archive targets modern x86-64 Linux. Other platforms, real high-DPI displays, signed-in services and speaker output were not independently validated for this release. Streaming integrations depend on provider availability. The installer verifies checksums from the same GitHub release and does not provide independent signature verification.
+
+## Historical validation for 2.2
 
 ## Performance comparison
 

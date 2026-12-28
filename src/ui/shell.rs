@@ -2,7 +2,6 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use egui::emath::GuiRounding as _;
 use egui::{Align2, Color32, Pos2, Rect, Sense, Ui, Vec2, pos2, vec2};
 
 use super::song_sound::{Tempo, Vibe};
@@ -669,9 +668,9 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
         let (rect, response) = ui.allocate_exact_size(vec2(124.0, 24.0), Sense::hover());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, crate::BRAND));
         let mark = Rect::from_center_size(rect.left_center() + vec2(12.0, 0.0), Vec2::splat(24.0));
-        super::pages::icon_at(ui, crate::appicon::get(crate::appicon::SIGNAL_ICON), mark);
-        let ink = ui.painter().text(rect.left_center() + vec2(29.0, 0.0), Align2::LEFT_CENTER, crate::BRAND, theme::signature(25.0), c);
-        ui.painter().circle_filled(ink.right_center() + vec2(5.0, 7.0), 2.35, accent);
+        super::pages::icon_at(ui, crate::appicon::get(crate::appicon::PHASE_ICON), mark);
+        let ink = ui.painter().text(rect.left_center() + vec2(29.0, 0.0), Align2::LEFT_CENTER, crate::BRAND, theme::bold(17.0), c);
+        ui.painter().rect_filled(Rect::from_center_size(ink.right_center() + vec2(6., 5.), Vec2::splat(4.)), 0., accent);
         return rect;
     }
     match logo.logo_text.rsplit_once(' ').filter(|_| !logo.logo_color2.is_empty()) {
@@ -728,32 +727,17 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             ui.add_space(8.0);
             ui.multiply_opacity(a);
         }
-        let (r, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-        // Aeri's own mark, whichever app icon is picked; on whole pixels, so it stays sharp.
-        let ppp = ui.ctx().pixels_per_point();
-        let mark = Rect::from_min_size(r.min.round_to_pixels(ppp), r.size().round_to_pixels(ppp));
-        if app.look().app.matrix_logo {
-            for (col, height) in [1, 3, 5, 3, 7, 5, 1].into_iter().enumerate() {
-                for row in 0..height {
-                    let offset = vec2(col as f32 - 3.0, row as f32 - (height / 2) as f32);
-                    ui.painter().circle_filled(mark.center() + offset * 4.0, 1.55, theme::text());
-                }
-            }
-        } else {
-            super::pages::icon_at(ui, crate::appicon::get(crate::appicon::CLASSIC), mark);
-        }
         if cfg!(target_os = "macos") {
             ui.multiply_opacity(a);
         }
-        ui.add_space(8.0);
         let logo = app.look().app.top_bar.clone();
         let text_r = if logo.logo_text.is_empty() {
-            ui.label(egui::RichText::new("SIGNAL").font(theme::bold(22.0)).color(theme::text())).rect
+            ui.label(egui::RichText::new("ISO PHASE").font(theme::bold(22.0)).color(theme::text())).rect
         } else {
             logo_name(ui, &logo, app.accent_color())
         };
         let clickable = !collapsed || cfg!(target_os = "macos");
-        let target = if collapsed { r } else { r.union(text_r) };
+        let target = text_r;
         let resp = ui.interact(target, ui.scope_id().with("logo-home"), if clickable { Sense::click() } else { Sense::hover() });
         let resp = named(resp, crate::tr!("settings-home"));
         let resp = if clickable { resp.on_hover_cursor(egui::CursorIcon::PointingHand) } else { resp };
@@ -1097,7 +1081,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             icon_at(ui, pos2(rect.left() + icon_x, rect.center().y), icon::SPARKLES, 18.0, theme::text());
             if a > 0.0 {
                 ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 17.0), Align2::LEFT_CENTER, title, theme::semibold(13.5), theme::with_alpha(theme::text(), a));
-                ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 35.0), Align2::LEFT_CENTER, format!("SIGNAL {v}"), theme::regular(12.0), theme::with_alpha(theme::text(), 0.75 * a));
+                ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 35.0), Align2::LEFT_CENTER, format!("ISO PHASE {v}"), theme::regular(12.0), theme::with_alpha(theme::text(), 0.75 * a));
             }
             let mut dismiss = false;
             if a > 0.5 && widgets::pointer_on(&resp) {
@@ -1344,7 +1328,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             });
         }
         let origin=top+vec2(if back.is_positive(){46.0}else{0.0},0.0);
-        if right-origin.x>260.0 {
+        if is_rail(app) && sidebar_collapse(app,ui.ctx()) > 0.96 && right-origin.x>260.0 {
             let area=Rect::from_min_size(origin-vec2(0.0,12.0),vec2(124.0,24.0));
             let mut brand=ui.new_child(egui::UiBuilder::new().max_rect(area));
             logo_name(&mut brand,tb,app.accent_color());
@@ -2011,8 +1995,8 @@ pub fn floating_bar(app: &mut App, ui: &mut Ui, slot: Rect, now: f64) {
     let r = floating_rect(look, slot);
     let radius = look.chrome.bar_radius.min(r.height() / 2.0);
     // Takes the pointer from the page under it, also between the buttons.
-    ui.interact(r, ui.scope_id().with("bar-back"), Sense::click());
     if super::console::deck(app,ui,r,now){return;}
+    ui.interact(r, ui.scope_id().with("bar-back"), Sense::click());
     let [sy, sb, sa] = look.chrome.bar_shadow.unwrap_or([0.0, 24.0, 0.45]);
     widgets::soft_shadow(ui, r.translate(vec2(0.0, sy)), radius, sb, sa);
     let bar_alpha = look.app.bar_alpha.clamp(0.0, 1.0);
@@ -3145,12 +3129,9 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         }
         resp
     };
-    // Right to left: now playing keeps the corner (as in YouTube Music), the mini player next to it.
+    // Right to left: now playing keeps the corner (as in YouTube Music).
     if right_btn(ui, if app.np_open { icon::CHEVRON_DOWN } else { icon::CHEVRON_UP }, crate::tr!("ui-now-playing"), app.np_open).clicked() {
         app.actions.push(Action::OpenNowPlaying(!app.np_open));
-    }
-    if fold < 2 && right_btn(ui, icon::PICTURE_IN_PICTURE, crate::tr!("ui-mini-shortcut"), false).clicked() {
-        app.actions.push(Action::Mini(true));
     }
     if fold < 6 && right_btn(ui, icon::LIST_MUSIC, &crate::tr!("player-with-shortcut", action = crate::tr!("ui-queue"), key = "Q"), app.queue_shown()).clicked() {
         app.toggle_queue();

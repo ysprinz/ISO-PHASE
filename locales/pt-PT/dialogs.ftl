@@ -14,11 +14,11 @@ dialog-add-source-title = Adicionar esta fonte?
 dialog-add-source = Adicionar fonte
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = Instalar este tema?
-dialog-theme-link-body = O SIGNAL vai transferir o tema { $id } da galeria de temas e mudar para ele.
+dialog-theme-link-body = O ISO PHASE vai transferir o tema { $id } da galeria de temas e mudar para ele.
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = Substitui o tema instalado { $name }, que tem o mesmo ID.
 dialog-theme-link-install = Instalar tema
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = Mudar de tema?
 dialog-theme-switch-body = Mudar para o tema incluído { $name }?
 dialog-theme-switch = Mudar
@@ -32,7 +32,7 @@ dialog-theme-updates-later = Agora não
 dialog-theme-updating = A atualizar…
 dialog-theme-updated = Atualizado
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name } ({ $host }) vai receber o título e o artista das músicas que reproduz e das seguintes, e das que transferir se ativar Transferir das fontes, e pode ver o seu IP, ou o do proxy se usar um. O SIGNAL não fornece nem verifica fontes. Adicione apenas as que confia e tem o direito de usar.
+dialog-add-source-body = { $name } ({ $host }) vai receber o título e o artista das músicas que reproduz e das seguintes, e das que transferir se ativar Transferir das fontes, e pode ver o seu IP, ou o do proxy se usar um. O ISO PHASE não fornece nem verifica fontes. Adicione apenas as que confia e tem o direito de usar.
 dialog-name = Nome
 dialog-my-playlist = Minha lista de reprodução
 dialog-search-playlists = Pesquisar nas suas listas de reprodução

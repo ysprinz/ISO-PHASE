@@ -110,7 +110,6 @@ ui-all-downloaded = Tất cả các bản nhạc đều có trên máy tính nà
 ui-export-playlist = Xuất
 ui-all-episodes-downloaded = Tất cả các tập đều có trên máy tính này
 ui-keep-downloaded = Giữ đã tải
-ui-mini-shortcut = Trình phát mini (Ctrl+M)
 ui-back-normal = Trở lại bình thường
 ui-find-list = Tìm trong danh sách này
 ui-find-count = { $found } / { $total }

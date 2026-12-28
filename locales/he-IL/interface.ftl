@@ -110,7 +110,6 @@ ui-all-downloaded = כל הרצועות נמצאות במחשב הזה
 ui-export-playlist = ייצוא
 ui-all-episodes-downloaded = כל הפרקים נמצאים במחשב הזה
 ui-keep-downloaded = השארה כהורד
-ui-mini-shortcut = נגן מוקטן (Ctrl+M)
 ui-back-normal = חזרה לתצוגה רגילה
 ui-find-list = חיפוש ברשימה
 ui-find-count = { $found } מתוך { $total }

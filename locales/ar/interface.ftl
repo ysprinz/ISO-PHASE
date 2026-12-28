@@ -110,7 +110,6 @@ ui-all-downloaded = جميع المقاطع الصوتية موجودة على �
 ui-export-playlist = تصدير
 ui-all-episodes-downloaded = جميع الحلقات موجودة على هذا الكمبيوتر
 ui-keep-downloaded = إبقاء التنزيل
-ui-mini-shortcut = المشغّل المصغّر (Ctrl+M)
 ui-back-normal = العودة إلى الوضع العادي
 ui-find-list = البحث في هذه القائمة
 ui-find-count = { $found } من { $total }

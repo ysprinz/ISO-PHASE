@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$(readlink -f "$0")")"
+if [ "${1:-}" = --update ]; then
+    shift
+    exec bash ./update.sh "$@"
+fi
+export SIGNAL_FREQUENCY=1
+data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+profile="$data/signal-2.1"
+if [ ! -d "$profile" ] && [ -d "$data/signal-2-preview" ]; then
+    profile="$data/signal-2-preview"
+fi
+export YTM_DATA_DIR="${YTM_DATA_DIR:-$profile}"
+if [ "${ISO_PHASE_GPU:-${SIGNAL_GPU:-0}}" != 1 ]; then
+    export LIBGL_ALWAYS_SOFTWARE=1
+    if [ -r /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then
+        export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+    fi
+fi
+exec ./ytm-rs "$@"

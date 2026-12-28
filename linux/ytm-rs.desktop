@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=SIGNAL
+Name=ISO PHASE
 GenericName=Music Player
 Comment=Native YouTube Music client
 Exec=ytm-rs %u

@@ -1,12 +1,12 @@
-; Inno Setup script for SIGNAL. The app was called ytm-rs before: its exe, its folder in
+; Inno Setup script for ISO PHASE. The app was called ytm-rs before: its exe, its folder in
 ; %APPDATA% and this script keep that name.
 ; Build: cargo build --release, then
 ;   iscc installer\ytm-rs.iss
-; Output: installer\Output\signal-setup-<version>.exe
+; Output: installer\Output\iso-phase-setup-<version>.exe
 ; ARM64: cargo build --release --target aarch64-pc-windows-msvc, then
-;   iscc /DArm64 installer\ytm-rs.iss  ->  signal-setup-<version>-arm64.exe
+;   iscc /DArm64 installer\ytm-rs.iss  ->  iso-phase-setup-<version>-arm64.exe
 
-#define AppName "SIGNAL"
+#define AppName "ISO PHASE"
 ; A nightly build passes its own: iscc /DAppVersion=0.2.34-nightly.20261110
 #ifndef AppVersion
   #define AppVersion "2.0.0-preview.1"
@@ -40,11 +40,11 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#Arch}
 ArchitecturesInstallIn64BitMode={#Arch}
 MinVersion=10.0
-OutputBaseFilename=signal-setup-{#AppVersion}{#Suffix}
+OutputBaseFilename=iso-phase-setup-{#AppVersion}{#Suffix}
 Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile=..\assets\icon\icon.ico
+SetupIconFile=..\assets\icon\variants\signal.ico
 UninstallDisplayIcon={app}\{#AppExe}
 CloseApplications=yes
 
@@ -52,7 +52,7 @@ CloseApplications=yes
 [Messages]
 ; Setup shows this when the processor isn't allowed, and on ARM64 that only happens on an
 ; Intel or AMD PC, where the default "doesn't support this version of Windows" misleads (#117).
-WindowsVersionNotSupported=This is the SIGNAL installer for Windows on ARM PCs, and this PC has an Intel or AMD processor.%n%nDownload signal-setup-{#AppVersion}.exe instead, the one without -arm64 in its name.
+WindowsVersionNotSupported=This is the ISO PHASE installer for Windows on ARM PCs, and this PC has an Intel or AMD processor.%n%nDownload iso-phase-setup-{#AppVersion}.exe instead, the one without -arm64 in its name.
 #endif
 
 [Tasks]

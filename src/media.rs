@@ -161,7 +161,7 @@ impl Media {
     }
 
     fn attach(&self) -> Option<MediaControls> {
-        let config = PlatformConfig { display_name: "SIGNAL", dbus_name: "ytm_rs", desktop_entry: Some(crate::desktop_id()), hwnd: self.hwnd };
+        let config = PlatformConfig { display_name: "ISO PHASE", dbus_name: "iso_phase", desktop_entry: Some(crate::desktop_id()), hwnd: self.hwnd };
         let mut controls = MediaControls::new(config).map_err(|e| log::warn!("media controls unavailable: {e:?}")).ok()?;
         let (tx, wake, direct) = (self.tx.clone(), self.wake.clone(), self.direct.clone());
         controls

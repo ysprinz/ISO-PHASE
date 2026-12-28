@@ -38,7 +38,7 @@ fn soft_cover(bytes: &[u8]) -> Option<ColorImage> {
 
 fn strength(t: f32) -> f32 {
     let k = t.clamp(0., 1.);
-    (1. - k * k * (3. - 2. * k)) * (0.73 - 0.19 * k)
+    (1. - k * k * (3. - 2. * k)) * (0.61 - 0.17 * k)
 }
 
 pub(super) fn discover(app: &mut App, ui: &Ui, r: Rect, now: f64) {
@@ -180,7 +180,8 @@ pub(super) fn discover(app: &mut App, ui: &Ui, r: Rect, now: f64) {
 // A single opaque mesh replaces the flat Studio fill. No full-window blur pass.
 pub(super) fn studio(app: &App, p: &egui::Painter, r: Rect) {
     let base = Color32::BLACK;
-    if app.studio.prefs.eco
+    if app.flat_bg
+        || app.studio.prefs.eco
         || crate::covers::hidden()
         || app.art_uncovered
         || app.cover_colours().is_none()

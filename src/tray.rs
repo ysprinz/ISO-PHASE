@@ -110,7 +110,12 @@ impl Tray {
     #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
     pub fn new(icon: &crate::appicon::Variant, wait: bool, wake: impl Fn() + Send + Sync + Clone + 'static, turn: impl Fn(f32) + Send + Sync + 'static) -> anyhow::Result<Self> {
         let size = icon_size();
-        let png = icon.rgba(size).ok_or_else(|| anyhow::anyhow!("icon doesn't decode"))?;
+        let png = if icon.id == crate::appicon::PHASE_ICON {
+            let image = image::load_from_memory(include_bytes!("../assets/iso-phase/tray.png"))?;
+            image.resize_exact(size, size, image::imageops::FilterType::Triangle).to_rgba8()
+        } else {
+            icon.rgba(size).ok_or_else(|| anyhow::anyhow!("icon doesn't decode"))?
+        };
         log::debug!("tray icon: {} at {size} px", icon.id);
         #[cfg(not(target_os = "linux"))]
         return Ok(Self { icon: build(png, wake)?, shown: false, now: Now::default() });
@@ -158,7 +163,7 @@ impl Tray {
         self.online.load(Ordering::Relaxed)
     }
 
-    /// Say "Hide SIGNAL" while the window is on screen, else "Show SIGNAL".
+    /// Say "Hide ISO PHASE" while the window is on screen, else "Show ISO PHASE".
     pub fn set_shown(&mut self, shown: bool) {
         if shown == self.shown {
             return;
@@ -209,12 +214,12 @@ fn tooltip_song(song: &str) -> String {
     song.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-/// "SIGNAL", with the song under it, on Windows and macOS. Windows cuts a tooltip off at
+/// "ISO PHASE", with the song under it, on Windows and macOS. Windows cuts a tooltip off at
 /// 127 characters (UTF-16 ones), so a long one ends in "…" there instead.
 #[cfg(any(not(target_os = "linux"), test))]
 fn tooltip(song: Option<&str>) -> String {
-    let Some(song) = song else { return "SIGNAL".to_owned() };
-    cut(&format!("SIGNAL\n{song}"), 127, |g| g.encode_utf16().count())
+    let Some(song) = song else { return "ISO PHASE".to_owned() };
+    cut(&format!("ISO PHASE\n{song}"), 127, |g| g.encode_utf16().count())
 }
 
 /// The song line at the top of the menu. The menu is as wide as its widest item, so a
@@ -434,7 +439,7 @@ mod desktop {
         let (w, h) = png.dimensions();
         let icon = TrayIconBuilder::new()
             .with_icon(tray_icon::Icon::from_rgba(png.clone().into_raw(), w, h)?)
-            .with_tooltip("SIGNAL")
+            .with_tooltip("ISO PHASE")
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
             .build()?;
@@ -559,7 +564,7 @@ impl ksni::Tray for LinuxTray {
     }
 
     fn title(&self) -> String {
-        "SIGNAL".to_owned()
+        "ISO PHASE".to_owned()
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
@@ -568,7 +573,7 @@ impl ksni::Tray for LinuxTray {
 
     fn tool_tip(&self) -> ksni::ToolTip {
         ksni::ToolTip {
-            title: "SIGNAL".to_owned(),
+            title: "ISO PHASE".to_owned(),
             description: self.now.song.as_deref().map(tooltip_song).unwrap_or_default(),
             ..Default::default()
         }
@@ -662,15 +667,15 @@ mod tests {
 
     #[test]
     fn tooltip_fits_windows() {
-        assert_eq!(tooltip(None), "SIGNAL");
-        assert_eq!(tooltip(Some("Song — Artist")), "SIGNAL\nSong — Artist");
+        assert_eq!(tooltip(None), "ISO PHASE");
+        assert_eq!(tooltip(Some("Song — Artist")), "ISO PHASE\nSong — Artist");
         // Just fits under the name and its line break: left as it is.
-        let fits = "a".repeat(127 - 7);
-        assert_eq!(tooltip(Some(&fits)), format!("SIGNAL\n{fits}"));
-        assert_eq!(tooltip(Some(&"a".repeat(200))), format!("SIGNAL\n{}…", "a".repeat(119)));
+        let fits = "a".repeat(127 - 10);
+        assert_eq!(tooltip(Some(&fits)), format!("ISO PHASE\n{fits}"));
+        assert_eq!(tooltip(Some(&"a".repeat(200))), format!("ISO PHASE\n{}…", "a".repeat(116)));
         // Cut between characters, never inside one (an emoji is two UTF-16 ones).
         let emoji = tooltip(Some(&"😀".repeat(100)));
-        assert_eq!(emoji, format!("SIGNAL\n{}…", "😀".repeat(59)));
+        assert_eq!(emoji, format!("ISO PHASE\n{}…", "😀".repeat(58)));
         assert!(emoji.encode_utf16().count() <= 127);
     }
 
@@ -699,7 +704,7 @@ mod tests {
     fn linux_tooltip_has_the_name_once_and_the_song_as_written() {
         use ksni::Tray as _;
         let mut tray = LinuxTray::new(image::RgbaImage::new(1, 1), Default::default(), || {}, |_| {});
-        assert_eq!((tray.tool_tip().title.as_str(), tray.tool_tip().description.as_str()), ("SIGNAL", ""));
+        assert_eq!((tray.tool_tip().title.as_str(), tray.tool_tip().description.as_str()), ("ISO PHASE", ""));
         tray.now.song = Some("This & That — Artist".to_owned());
         assert_eq!(tray.tool_tip().description, "This & That — Artist");
         tray.now.song = Some("<b>This</b> & That — Artist".to_owned());

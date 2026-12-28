@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ISO PHASE
+GenericName=Music Player
+Comment=ISO PHASE music player with local development updates
+Exec=iso-phase
+Icon=io.github.ysprinz.IsoPhase
+StartupWMClass=io.github.ysprinz.IsoPhase
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=ISO PHASE;Music;Player;

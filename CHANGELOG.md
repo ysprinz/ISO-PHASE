@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0 — ISO PHASE · HORIZON
+
+- Introduced the square phase symbol, desktop icons, startup motion and new identity across desktop integrations.
+- Replaced the three playback panels with a single full player and a precision seek ruler. Removed hover collapse and mini-player entry points.
+- Refined Discover, artwork backgrounds and Studio. Added an artwork switch in Appearance.
+- Fixed duplicate header branding and added a checksum-verified Linux update command. The live launcher retains its existing data directory.
+
 ## 2.2.0 — Precision in Motion (source)
 
 - Added Fluid, Minimal and Reduced motion profiles, a startup toggle and Linux reduced-motion detection.

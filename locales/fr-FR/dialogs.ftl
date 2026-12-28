@@ -14,11 +14,11 @@ dialog-add-source-title = Ajouter cette source ?
 dialog-add-source = Ajouter la source
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = Installer ce thème ?
-dialog-theme-link-body = SIGNAL téléchargera le thème { $id } depuis la galerie de thèmes et l’appliquera.
+dialog-theme-link-body = ISO PHASE téléchargera le thème { $id } depuis la galerie de thèmes et l’appliquera.
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = Il remplace votre thème installé { $name }, qui a le même identifiant.
 dialog-theme-link-install = Installer le thème
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = Changer de thème ?
 dialog-theme-switch-body = Passer au thème intégré { $name } ?
 dialog-theme-switch = Changer
@@ -32,7 +32,7 @@ dialog-theme-updates-later = Pas maintenant
 dialog-theme-updating = Mise à jour…
 dialog-theme-updated = Mis à jour
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name } ({ $host }) recevra le titre et l’artiste des titres que vous lisez et de ceux à suivre, ainsi que de ceux que vous téléchargez si vous activez Télécharger depuis les sources, et pourra voir votre adresse IP, ou celle de votre proxy si vous en utilisez un. SIGNAL ne fournit ni ne vérifie les sources. N’ajoutez que celles auxquelles vous faites confiance et que vous avez le droit d’utiliser.
+dialog-add-source-body = { $name } ({ $host }) recevra le titre et l’artiste des titres que vous lisez et de ceux à suivre, ainsi que de ceux que vous téléchargez si vous activez Télécharger depuis les sources, et pourra voir votre adresse IP, ou celle de votre proxy si vous en utilisez un. ISO PHASE ne fournit ni ne vérifie les sources. N’ajoutez que celles auxquelles vous faites confiance et que vous avez le droit d’utiliser.
 dialog-name = Nom
 dialog-my-playlist = Ma playlist
 dialog-search-playlists = Rechercher dans vos playlists

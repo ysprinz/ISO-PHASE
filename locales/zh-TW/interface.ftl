@@ -110,7 +110,6 @@ ui-all-downloaded = 所有曲目都已下載至這台電腦
 ui-export-playlist = 匯出
 ui-all-episodes-downloaded = 所有單集都已下載至這台電腦
 ui-keep-downloaded = 保留已下載項目
-ui-mini-shortcut = 迷你播放器 (Ctrl+M)
 ui-back-normal = 回到一般模式
 ui-find-list = 在此清單中尋找
 ui-find-count = { $found } / { $total }

@@ -1,4 +1,4 @@
-//! Native SIGNAL Motion preferences. System preferences always win.
+//! Native ISO PHASE Motion preferences. System preferences always win.
 use crate::theme;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 static SYSTEM_REDUCED: AtomicBool = AtomicBool::new(false);

@@ -14,11 +14,11 @@ dialog-add-source-title = เพิ่มแหล่งนี้หรือไ
 dialog-add-source = เพิ่มแหล่ง
 # Before a theme that came by a link is downloaded. { $id }: the theme's ID in the link.
 dialog-theme-link-title = ติดตั้งธีมนี้หรือไม่
-dialog-theme-link-body = SIGNAL จะดาวน์โหลดธีม { $id } จากคลังธีม แล้วสลับไปใช้ธีมนั้น
+dialog-theme-link-body = ISO PHASE จะดาวน์โหลดธีม { $id } จากคลังธีม แล้วสลับไปใช้ธีมนั้น
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = ธีมนี้จะแทนที่ธีมที่ติดตั้งไว้ { $name } ซึ่งมีรหัสเดียวกัน
 dialog-theme-link-install = ติดตั้งธีม
-# A link to one of the themes SIGNAL comes with. { $name }: its name.
+# A link to one of the themes ISO PHASE comes with. { $name }: its name.
 dialog-theme-switch-title = สลับธีมหรือไม่
 dialog-theme-switch-body = สลับไปใช้ธีมที่มีมาให้ { $name } หรือไม่
 dialog-theme-switch = สลับ
@@ -32,7 +32,7 @@ dialog-theme-updates-later = ไว้ทีหลัง
 dialog-theme-updating = กำลังอัปเดต…
 dialog-theme-updated = อัปเดตแล้ว
 # { $name }: what the source calls itself. { $host }: the host name in its address.
-dialog-add-source-body = { $name } ({ $host }) จะได้รับชื่อเพลงและศิลปินของเพลงที่คุณเล่นและเพลงถัดไป รวมถึงเพลงที่คุณดาวน์โหลดหากเปิดดาวน์โหลดจากแหล่ง และอาจเห็นที่อยู่ IP ของคุณ หรือของพร็อกซีหากคุณใช้ SIGNAL ไม่ได้จัดหาหรือตรวจสอบแหล่ง เพิ่มเฉพาะแหล่งที่คุณไว้ใจและมีสิทธิ์ใช้
+dialog-add-source-body = { $name } ({ $host }) จะได้รับชื่อเพลงและศิลปินของเพลงที่คุณเล่นและเพลงถัดไป รวมถึงเพลงที่คุณดาวน์โหลดหากเปิดดาวน์โหลดจากแหล่ง และอาจเห็นที่อยู่ IP ของคุณ หรือของพร็อกซีหากคุณใช้ ISO PHASE ไม่ได้จัดหาหรือตรวจสอบแหล่ง เพิ่มเฉพาะแหล่งที่คุณไว้ใจและมีสิทธิ์ใช้
 dialog-name = ชื่อ
 dialog-my-playlist = เพลย์ลิสต์ของฉัน
 dialog-search-playlists = ค้นหาเพลย์ลิสต์ของคุณ
