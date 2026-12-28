@@ -1,4 +1,18 @@
-# ISO PHASE 3.0.0 validation
+# ISO PHASE validation
+
+## 3.1.0 · CHROMA
+
+The 3.1.0 Linux x86-64 release was built offline with the committed lockfile. The optimized build was exercised at 1440 × 900 and 760 × 540 on an isolated Weston desktop with a muted test profile. Screenshots in the README show this build with illustrative data. The checks covered Discover, sidebar expansion, CHROMA, Horizon, the queue, Studio and window resizing.
+
+Build the archive from the checkout root with these release settings:
+
+```sh
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1 cargo build --release --locked
+bash linux/package.sh
+(cd target/dist && sha256sum -c SHA256SUMS)
+```
+
+## 3.0.0 · HORIZON
 
 Locked development and optimized Linux x86-64 builds completed. The full suite passed 2,348 tests with 55 ignored. Tested on Fedora 45 using Weston and Mesa software rendering. The desktop launcher was checked on Hyprland with a 1440 × 900 floating window and ISO PHASE MPRIS identity.
 

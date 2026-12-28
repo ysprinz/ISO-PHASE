@@ -7,7 +7,7 @@ root="$data/iso-phase-releases"
 entry="$HOME/.local/bin/iso-phase"
 desktop="$data/applications/io.github.ysprinz.IsoPhase.desktop"
 archive=iso-phase-linux-x86_64.tar.gz
-url=https://github.com/ysprinz/SIGNAL/releases/latest/download
+url=https://github.com/ysprinz/ISO-PHASE/releases/latest/download
 if [[ -e $entry || -L $entry ]]; then
     if [[ ! -L $entry || $(readlink "$entry") != "$root/current/iso-phase" ]]; then
         echo "Preserving your existing iso-phase command. For a live checkout use git pull --ff-only." >&2

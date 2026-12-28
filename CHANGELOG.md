@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0 — CHROMA
+
+- Seek with Precision Orbit. Drag around the 60 ticks to preview a timestamp and release to jump. The center button controls playback independently.
+- Hover the cover or title to expand the 328 × 60 player into Horizon. Pin it open or choose a fixed layout in Appearance.
+- Follow the artwork palette as tracks change. The library now fades beneath the player, with a translucent edge and soft shadow.
+- Switch layouts or open Studio from Ctrl+K. The collapsed navigation rail is centered and the sidebar shows one wordmark.
+- Use NVIDIA PRIME offloading on supported Linux systems. Both launchers accept `--nvidia`, `--software`, `--system` and `--help`.
+- Moved the project, support links and update feed to [ysprinz/ISO-PHASE](https://github.com/ysprinz/ISO-PHASE). Existing profiles keep their original locations.
+
 ## 3.0.0 — ISO PHASE · HORIZON
 
 - Introduced the square phase symbol, desktop icons, startup motion and new identity across desktop integrations.

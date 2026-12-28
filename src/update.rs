@@ -60,9 +60,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
-const ALL_RELEASES: &str = "https://api.github.com/repos/ysprinz/SIGNAL/releases";
-const BY_TAG: &str = "https://api.github.com/repos/ysprinz/SIGNAL/releases/tags/v";
-pub const RELEASES: &str = "https://github.com/ysprinz/SIGNAL/releases";
+const ALL_RELEASES: &str = "https://api.github.com/repos/ysprinz/ISO-PHASE/releases";
+const BY_TAG: &str = "https://api.github.com/repos/ysprinz/ISO-PHASE/releases/tags/v";
+pub const RELEASES: &str = "https://github.com/ysprinz/ISO-PHASE/releases";
 
 /// The first argument of the staged helper (see [`apply_main`]).
 const APPLY_FLAG: &str = "--apply-update";

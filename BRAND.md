@@ -1,8 +1,8 @@
-# ISO PHASE · HORIZON
+# ISO PHASE · CHROMA
 
 ![ISO PHASE lockup](assets/iso-phase/lockup.svg)
 
-Use uppercase ISO PHASE with one space. HORIZON names the 3.0 release and player. Use the square mark alone at launcher sizes. Keep the gaps clear and give the symbol at least one eighth of its width in surrounding space. Use warm white on near-black, reverse on light surfaces, and reserve the single accent square for the lockup and startup.
+Use uppercase ISO PHASE with one space. CHROMA names the compact player and the 3.1 release. Precision Orbit is its circular seek control. Horizon is the expanded transport. Use the square mark alone at launcher sizes. Keep the gaps clear and give the symbol at least one eighth of its width in surrounding space. Use warm white on near-black, reverse on light surfaces, and reserve the single accent square for the lockup and startup.
 
 ## Six vector studies
 

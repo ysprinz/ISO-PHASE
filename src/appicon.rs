@@ -62,7 +62,7 @@ impl Variant {
 
     pub fn badge_url(&self) -> String {
         if self.id == PHASE_ICON {
-            return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/signal.png?v=3".to_owned();
+            return "https://raw.githubusercontent.com/ysprinz/ISO-PHASE/main/site/badge/signal.png?v=3".to_owned();
         }
         format!("{BADGE_BASE}{}.png?v={BADGE_VERSION}", self.id)
     }

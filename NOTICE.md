@@ -2,11 +2,13 @@
 
 ISO PHASE is an independent modified distribution of [Aeri](https://github.com/grapedjuice/aeri/tree/8050c35d70dd82dcd9bf7b8ab924bac3d82b1317) by grapedjuice and contributors. The original authors retain their copyrights. See the [original history](https://github.com/grapedjuice/aeri/commits/8050c35d70dd82dcd9bf7b8ab924bac3d82b1317/) for authorship.
 
-On 2026-12-28 the SIGNAL project modified the desktop shell, themes, transport, browsing, audio display, lyrics, mini player, localization, branding, update feed and distribution. The source and modifications are distributed under [GNU GPL version 3 only](LICENSE). The [v2.1.0 tag](https://github.com/ysprinz/SIGNAL/tree/v2.1.0) contains the matching source, build files and launcher.
+On 2026-12-28 the SIGNAL project modified the desktop shell, themes, transport, browsing, audio display, lyrics, mini player, localization, branding, update feed and distribution. The source and modifications are distributed under [GNU GPL version 3 only](LICENSE). The [v2.1.0 tag](https://github.com/ysprinz/ISO-PHASE/tree/v2.1.0) contains the matching source, build files and launcher.
 
 On 2026-12-28 SIGNAL v2.2 modified motion preferences, rendering, Studio, lyrics lookup and caching, controls, settings and documentation. The v2.1.0 tag corresponds to the earlier downloadable archive.
 
-[Matching source for ISO PHASE 3.0.0](https://github.com/ysprinz/SIGNAL/tree/v3.0.0) includes the build instructions and packaging scripts.
+[Matching source for ISO PHASE 3.0.0](https://github.com/ysprinz/ISO-PHASE/tree/v3.0.0) includes the build instructions and packaging scripts.
+
+On 2026-12-28 ISO PHASE 3.1.0 added CHROMA, Precision Orbit, layout commands and Linux graphics options. [Corresponding source and build scripts](https://github.com/ysprinz/ISO-PHASE/tree/v3.1.0).
 
 ## Upstream attribution
 

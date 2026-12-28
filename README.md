@@ -1,38 +1,56 @@
-<img src="assets/iso-phase/app.svg" width="96" alt="ISO PHASE">
+<img src="assets/iso-phase/app.svg" width="88" alt="ISO PHASE logo">
 
-# ISO PHASE v3.0 — HORIZON
+# ISO PHASE 3.1 · CHROMA
 
-A native Rust music player for Linux. Discover music, tune recommendations by mood, manage the queue and read synchronized lyrics in Studio. CHROMA opens from a compact player with Precision Orbit into a full transport with a precision seek ruler.
+A native Rust music player for Linux. Browse your library with a compact player on screen, expand it for precise control, or open Studio for synchronized lyrics.
 
-**Based on [Aeri](https://github.com/grapedjuice/aeri).** Credit to the original developers and contributors for the playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
+[Download for Linux x86-64](https://github.com/ysprinz/ISO-PHASE/releases/latest) · [Release notes](https://github.com/ysprinz/ISO-PHASE/releases/tag/v3.1.0) · [Report an issue](https://github.com/ysprinz/ISO-PHASE/issues)
 
-![Discover with the expanded sidebar](docs/images/discover.webp)
+![Discover with CHROMA resting above the library](docs/images/discover.webp)
+
+**Precision Orbit** shows playback position on 60 ticks around the play button. Hover the rim to preview a time, drag to seek, or click the center to pause. Hover the artwork or title to expand into **Horizon**. Use **Ctrl+K** to choose Compact, Adaptive or Always expanded.
+
+![Horizon with its full-width seek ruler](docs/images/horizon.webp)
+
+**Studio** keeps synchronized lyrics beside the artwork. Press **L** with a track selected to open it. Use **Settings → Appearance** to change motion, artwork backgrounds and the collapse delay.
+
+![Studio with synchronized lyrics](docs/images/studio.webp)
+
+[Queue](docs/images/queue.webp) · [Small window](docs/images/small.webp) · [Motion settings](MOTION_SYSTEM.md)
+
+Based on [Aeri](https://github.com/grapedjuice/aeri) by grapedjuice and contributors. ISO PHASE retains the original playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
 
 ## Install or update on Linux x86-64
 
-Quit the old player. For a first install or an upgrade from the 2.x portable release, download the [installer](https://github.com/ysprinz/SIGNAL/releases/latest/download/update.sh) and run it. Review the script first if you prefer.
+Close the player before changing versions. The build uses GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa. Older distributions may need a [source build](#local-development).
 
-```sh
-curl -fL https://github.com/ysprinz/SIGNAL/releases/latest/download/update.sh -o iso-phase-update.sh && bash iso-phase-update.sh
-```
-
-For future updates of this installed release run
+**Already installed through the release installer?** Run this from a terminal:
 
 ```sh
 ~/.local/bin/iso-phase --update
 ```
 
-The installer verifies the archive against SHA256SUMS, checks shared libraries, and switches the local launcher to the new build. Previous builds remain under the XDG data directory in `iso-phase-releases`. It leaves live developer launchers and custom entries alone. The player reuses the 2.1 portable profile, or the preview profile when it is the only one present. Set `YTM_DATA_DIR` to select a different existing profile. Profiles are never merged.
+**First install or moving from a portable copy?** Download and review the [installer](https://github.com/ysprinz/ISO-PHASE/releases/latest/download/update.sh), then run it as your normal user.
 
-For a portable copy, download the [archive](https://github.com/ysprinz/SIGNAL/releases/latest/download/iso-phase-linux-x86_64.tar.gz) and [checksums](https://github.com/ysprinz/SIGNAL/releases/latest/download/SHA256SUMS) together. Run `sha256sum -c --ignore-missing SHA256SUMS`, extract the archive, then run `./iso-phase` inside its folder. The Linux build uses GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa. Older distributions may need a source build.
+```sh
+curl -fL https://github.com/ysprinz/ISO-PHASE/releases/latest/download/update.sh -o iso-phase-update.sh &&
+bash iso-phase-update.sh
+```
 
-![Studio and synchronized lyrics](docs/images/studio.webp)
+Open **ISO PHASE** from Applications or run `~/.local/bin/iso-phase`. The installer checks the archive checksum and shared libraries before switching versions. It preserves previous builds in the XDG data directory under `iso-phase-releases` and leaves live launchers and custom entries alone. The release reuses the 2.1 portable profile or the older preview profile when that is the only one present. Set `YTM_DATA_DIR` to choose an existing profile. Profiles are never merged.
 
-[Queue](docs/images/queue.webp) · [Small window](docs/images/small.webp) · [Release notes](https://github.com/ysprinz/SIGNAL/releases/tag/v3.0.0)
+**Portable use** — download the [archive](https://github.com/ysprinz/ISO-PHASE/releases/latest/download/iso-phase-linux-x86_64.tar.gz) and [checksums](https://github.com/ysprinz/ISO-PHASE/releases/latest/download/SHA256SUMS) into the same folder. Run `sha256sum -c --ignore-missing SHA256SUMS`, extract the archive and run `./iso-phase` inside it.
+
+**Live checkout** — in an existing clone of the former SIGNAL repository, update the remote once. Run these commands from a clean checkout.
+
+```sh
+git remote set-url origin https://github.com/ysprinz/ISO-PHASE.git
+git pull --ff-only
+```
 
 ## Live Linux launcher
 
-For a developer installation use `git pull --ff-only` from a clean checkout before rebuilding. Build from this checkout using the prerequisites below, Python 3 and desktop-file-utils.
+Build from the repository root with the [development prerequisites](#local-development), Python 3 and desktop-file-utils. Rerun the installer after pulling launcher changes.
 
 ```sh
 CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --config 'profile.dev.package."*".opt-level=0'
@@ -44,7 +62,7 @@ Keep the checkout in place. While ISO PHASE is running, saved changes under `src
 
 The launcher and desktop entry are installed for the current user. The log is under `$XDG_CACHE_HOME/signal-frequency/build.log` (normally `~/.cache/signal-frequency/build.log`). Settings live under `$XDG_DATA_HOME/signal-frequency`. The default is software rendering for compatibility with hybrid graphics desktops.
 
-### NVIDIA PRIME offload
+## NVIDIA PRIME offload
 
 Close ISO PHASE before switching renderers. Both Linux launchers support a one-time override:
 

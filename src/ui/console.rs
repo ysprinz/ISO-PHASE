@@ -616,7 +616,9 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     let palette = chroma.palette(&t.id, app.cover_colours(), now, ui);
     app.horizon.chroma = chroma;
     chroma::paint(ui, r, open, palette);
-    ui.interact(r, id.with("surface"), Sense::hover());
+    // The library scrolls underneath. Block its clicks and hover tips without
+    // adding a keyboard stop. The controls registered below take priority.
+    ui.interact(r, id.with("surface"), Sense::CLICK);
     let a = app.accent_color();
     let mid = r.center() - vec2(0., 10. * open);
     let gap = if narrow {

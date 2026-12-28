@@ -1,9 +1,9 @@
 [package]
 name = "ytm-rs"
-version = "3.0.0"
+version = "3.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
-repository = "https://github.com/ysprinz/SIGNAL"
+repository = "https://github.com/ysprinz/ISO-PHASE"
 description = "ISO PHASE desktop music player"
 
 [dependencies]
