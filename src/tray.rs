@@ -555,7 +555,7 @@ impl LinuxTray {
 #[cfg(target_os = "linux")]
 impl ksni::Tray for LinuxTray {
     fn id(&self) -> String {
-        "ytm-rs".to_owned()
+        crate::desktop_id().to_owned()
     }
 
     fn title(&self) -> String {

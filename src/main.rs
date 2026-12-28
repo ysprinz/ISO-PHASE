@@ -86,6 +86,10 @@ mod tv;
 mod ui;
 const BRAND: &str = "SIGNAL";
 
+fn desktop_id() -> &'static str {
+    if signal_live() { "io.github.ysprinz.SIGNAL" } else { "ytm-rs" }
+}
+
 fn signal_live() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| cfg!(target_os = "linux") && std::env::var_os("SIGNAL_FREQUENCY").is_some())
@@ -194,7 +198,7 @@ fn main() -> eframe::Result {
     ui::init_titlebar(&data_dir());
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(BRAND)
-        .with_app_id(if signal_live() { "io.github.ysprinz.SIGNAL" } else { "ytm-rs" })
+        .with_app_id(desktop_id())
         .with_inner_size(DEFAULT_SIZE)
         .with_min_inner_size(MIN_SIZE)
         // Windows, and Linux where the desktop draws none: the app draws its own title
