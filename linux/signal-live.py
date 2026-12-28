@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch the local Frequency workspace and refresh after successful Rust builds."""
+"""Launch the local SIGNAL workspace and refresh after successful Rust builds."""
 import fcntl
 import os
 from pathlib import Path
@@ -12,8 +12,8 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share") / "signal-frequency"
 CACHE = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "signal-frequency"
-TARGET = Path(os.getenv("FREQUENCY_TARGET") or ROOT / "target")
-APP = CACHE / "frequency"
+TARGET = Path(os.getenv("SIGNAL_TARGET") or ROOT / "target")
+APP = CACHE / "signal-music"
 STAMP = CACHE / "source.stamp"
 
 
@@ -36,7 +36,7 @@ def revision():
 
 def notify(message):
     if shutil.which("notify-send"):
-        subprocess.run(["notify-send", "-a", "Frequency", "Frequency", message], check=False)
+        subprocess.run(["notify-send", "-a", "SIGNAL", "SIGNAL", message], check=False)
 
 
 def build(version):
@@ -53,7 +53,7 @@ def build(version):
 
 
 def install(version):
-    staging = CACHE / "frequency.next"
+    staging = CACHE / "signal-music.next"
     shutil.copy2(TARGET / "debug/ytm-rs", staging)
     staging.replace(APP)
     STAMP.write_text(version)

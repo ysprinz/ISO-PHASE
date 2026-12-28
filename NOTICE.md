@@ -35,4 +35,4 @@ The seven SIGNAL SVG marks and equivalent native polylines are original addition
 - Fonts: Inter, DM Sans, Google Sans Flex, Figtree and Instrument Sans (SIL OFL 1.1). Icons: Lucide.
 
 
-The Frequency logo is an AI-generated project graphic created with OpenAI image generation. The PNG, multi-size ICO and small badge are included with the project.
+The SIGNAL logo is an AI-generated project graphic created with OpenAI image generation. The PNG, multi-size ICO and small badge are included with the project.

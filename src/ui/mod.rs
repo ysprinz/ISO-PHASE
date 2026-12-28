@@ -2884,7 +2884,7 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         pace::frame(ctx);
         #[cfg(all(debug_assertions, target_os = "linux"))]
-        if crate::frequency() && !self.exiting && !self.playing()
+        if crate::signal_live() && !self.exiting && !self.playing()
             && let Some(marker) = dev_var("YTM_FREQUENCY_RELOAD")
         {
             // One check a second while idle. The launcher owns the private marker.

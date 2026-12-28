@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Frequency
+Name=SIGNAL
 GenericName=Music Player
 Comment=SIGNAL music player with local development updates
-Exec=frequency
-Icon=io.github.ysprinz.Frequency
-StartupWMClass=io.github.ysprinz.Frequency
+Exec=signal-music
+Icon=io.github.ysprinz.SIGNAL
+StartupWMClass=io.github.ysprinz.SIGNAL
 Terminal=false
 Categories=AudioVideo;Audio;Player;
-Keywords=SIGNAL;Frequency;Music;Player;
+Keywords=SIGNAL;Music;Player;

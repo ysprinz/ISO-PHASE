@@ -666,9 +666,11 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
     let c = if logo.logo_color.is_empty() { theme::text() } else { crate::preset::paint(&logo.logo_color, accent) };
     ui.spacing_mut().item_spacing.x = 0.0;
     if crate::preset::active().app.matrix_logo {
-        let (rect, response) = ui.allocate_exact_size(vec2(108.0, 20.0), Sense::hover());
+        let (rect, response) = ui.allocate_exact_size(vec2(124.0, 24.0), Sense::hover());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, crate::BRAND));
-        let ink = ui.painter().text(rect.left_center(), Align2::LEFT_CENTER, crate::BRAND, theme::signature(25.0), c);
+        let mark = Rect::from_center_size(rect.left_center() + vec2(12.0, 0.0), Vec2::splat(24.0));
+        super::pages::icon_at(ui, crate::appicon::get("signal"), mark);
+        let ink = ui.painter().text(rect.left_center() + vec2(29.0, 0.0), Align2::LEFT_CENTER, crate::BRAND, theme::signature(25.0), c);
         ui.painter().circle_filled(ink.right_center() + vec2(5.0, 7.0), 2.35, accent);
         return rect;
     }
@@ -1343,7 +1345,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         }
         let origin=top+vec2(if back.is_positive(){46.0}else{0.0},0.0);
         if right-origin.x>260.0 {
-            let area=Rect::from_min_size(origin-vec2(0.0,10.0),vec2(110.0,20.0));
+            let area=Rect::from_min_size(origin-vec2(0.0,12.0),vec2(124.0,24.0));
             let mut brand=ui.new_child(egui::UiBuilder::new().max_rect(area));
             logo_name(&mut brand,tb,app.accent_color());
             let home=super::console::hit(ui,area,id.with("brand"),crate::tr!("settings-home"));

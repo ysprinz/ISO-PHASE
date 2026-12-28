@@ -32,7 +32,7 @@ pub const CLASSIC: &str = "classic";
 
 pub static ALL: &[Variant] = &[
     Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: include_bytes!("../assets/icon/icon.ico"), badge: include_bytes!("../site/badge/classic.png") },
-    variant!("frequency", || "Frequency"),
+    variant!("signal", || "SIGNAL"),
     variant!("official", || "YT Music"),
     variant!("smilering", || crate::tr!("settings-app-icon-smile-ring")),
     variant!("gear", || crate::tr!("settings-app-icon-rust-gear")),
@@ -60,8 +60,8 @@ impl Variant {
     }
 
     pub fn badge_url(&self) -> String {
-        if self.id == "frequency" {
-            return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/frequency.png?v=1".to_owned();
+        if self.id == "signal" {
+            return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/signal.png?v=1".to_owned();
         }
         format!("{BADGE_BASE}{}.png?v={BADGE_VERSION}", self.id)
     }
@@ -183,7 +183,7 @@ fn ico_entries(ico: &'static [u8]) -> Vec<(u32, &'static [u8])> {
 
 pub fn load(data_dir: &Path) -> &'static str {
     let id = std::fs::read_to_string(data_dir.join("app_icon")).unwrap_or_default();
-    if id.trim().is_empty() && crate::frequency() { return "frequency"; }
+    if id.trim().is_empty() && crate::signal_live() { return "signal"; }
     get(id.trim()).id
 }
 
@@ -904,9 +904,9 @@ mod desktop {
             .filter(|p| p.is_absolute())
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
         let Some(data_home) = data_home else { return Ok(0) };
-        if crate::frequency() {
+        if crate::signal_live() {
             // A separate desktop ID keeps changes away from other installed clients.
-            let icon = data_home.join("icons/hicolor/256x256/apps/io.github.ysprinz.Frequency.png");
+            let icon = data_home.join("icons/hicolor/256x256/apps/io.github.ysprinz.SIGNAL.png");
             if !launch || !icon.exists() {
                 if let Some(parent) = icon.parent() { std::fs::create_dir_all(parent)?; }
                 std::fs::write(icon, v.png())?;
