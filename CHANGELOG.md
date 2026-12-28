@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 — Refined Frequency · source update
+## 2.1.0 — Refined Frequency
 
 - Retained the three-part floating player. Reduced the standard height to 72 px and added a persistent 56 px compact density, with a secondary menu and access to the extended controls.
 - Added a favorite with the existing unlike confirmation path, a hover-only title reveal, morphing transport glyph, compact timestamps, a finer LED seek track and a secondary volume slider. Restored direct queue, lyric and audio output actions to the standard deck.

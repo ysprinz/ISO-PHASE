@@ -1,6 +1,6 @@
 # Local validation · SIGNAL v2.1
 
-This document covers source validation for version 2.1. Screenshots and binaries are local test artifacts. The published 2.0 preview is a separate build.
+This document covers source validation for version 2.1. Screenshots and development binaries remain local. The optimized Linux executable launched successfully and rendered Discover under Weston. The published 2.0 preview is a separate build.
 
 ## Build and test environment
 
@@ -41,3 +41,9 @@ Median wall time was 6.47 seconds in both versions. Median peak RSS fell 3,420 K
 ## Remaining work
 
 Verify signed-in filtering, smart shuffle, queue reorder under live playback and playlist mutations. Test real input hardware on Fedora and additional Linux environments. Review narrow and translated layouts with users. The new English strings use the existing fallback mechanism until translated. The existing mini-player runtime is retained. No additional standalone window or dependencies were added.
+
+The Linux release uses the following resource-conscious Cargo settings after two interrupted concurrent builds. The final isolated build completed with optimizations and no LTO.
+
+```sh
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=1 cargo build --locked --release -j 2
+```

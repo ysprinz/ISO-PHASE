@@ -4,9 +4,22 @@ A native desktop music player for Linux. Tune Discover by mood, inspect the queu
 
 **Based on [Aeri](https://github.com/grapedjuice/aeri).** Credit to the original developers and contributors. SIGNAL redesigns the interface around Aeri’s playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
 
+## [Download SIGNAL 2.1 for Linux](https://github.com/ysprinz/SIGNAL/releases/tag/v2.1.0)
+
+Download the Linux x86_64 archive and SHA256SUMS to the same folder. Run the following from that folder.
+
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf signal-2.1.0-linux-x86_64.tar.gz
+cd signal-2.1.0-linux-x86_64
+./signal
+```
+
+The portable build uses system libraries for GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa on Fedora 45. Other distributions may need to build from source. The launcher uses software rendering by default. Try `SIGNAL_GPU=1 ./signal` to use your system graphics settings. The 2.1 profile is separate from the earlier preview.
+
 ## Local development
 
-Version 2.1 is available as source. No installer or public release has been prepared for this version. Use a current stable Rust toolchain and the system development libraries for GTK 3, WebKitGTK 4.1, ALSA, X11, OpenSSL and D-Bus. The tested environment is Fedora 45 x86_64.
+Use a current stable Rust toolchain and the system development libraries for GTK 3, WebKitGTK 4.1, ALSA, X11, OpenSSL and D-Bus. The tested environment is Fedora 45 x86_64.
 
 On Debian-based systems the build dependencies include
 
