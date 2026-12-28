@@ -734,7 +734,7 @@ impl Mini {
             all_spaces: get("mini_all_spaces").is_none_or(|v| v == "1"),
             full_on_top: false,
             pinned: get("mini_pinned").map_or(PINNED_BY_DEFAULT, |v| v == "1"),
-            lyrics: get("mini_lyrics").is_some_and(|v| v == "1"),
+            lyrics: false,
             translation: get("mini_translation").is_some_and(|v| v == "1"),
             next_line: get("mini_next_line").is_some_and(|v| v == "1"),
             lyrics_autohide: get("mini_lyrics_autohide").is_none_or(|v| v == "1"),
@@ -984,10 +984,6 @@ impl Mini {
         self.on || self.switch.is_some()
     }
 
-    /// Its lyrics button is on: the card's body, or the pill's line, is the lyrics.
-    pub fn lyrics_on(&self) -> bool {
-        self.lyrics
-    }
 
     /// Called every frame, as the full window's lyrics are: the card's and the pill's lyric
     /// glows go once they aren't drawn (the full window is back, or the lyrics are off).
@@ -2186,7 +2182,7 @@ fn pill_row(app: &mut App, ui: &mut Ui, rect: Rect, reveal: f32, toast: Option<S
             match key {
                 "prev" if enabled => app.prev(),
                 "next" if enabled => app.next(),
-                "lyrics" => app.mini.lyrics = !app.mini.lyrics,
+                "lyrics" => { app.actions.push(Action::Mini(false)); app.np_open = true; app.np_tab = super::NpTab::Lyrics; },
                 "card" => app.mini.set_card(&ctx, !in_card),
                 "close" => close_window(app, &ctx),
                 _ => {}
@@ -2530,7 +2526,7 @@ fn card_body(app: &mut App, ui: &mut Ui, cr: Rect, now: f64) {
         let lyrics = app.mini.lyrics;
         let mic = pos2(rt - 110.0, head);
         if button(ui, mic, icon::MIC_VOCAL, 14.0, crate::tr!("settings-lyrics"), lyrics) && enabled {
-            app.mini.lyrics = !lyrics;
+            app.actions.push(Action::Mini(false)); app.np_open = true; app.np_tab = super::NpTab::Lyrics;
         }
         match &track {
             Some(t) => card_menu(app, ui, pos2(rt - 144.0, head), t, hovered || menu_open),

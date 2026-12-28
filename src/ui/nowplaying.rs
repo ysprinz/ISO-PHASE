@@ -25,9 +25,18 @@ pub fn layer() -> egui::LayerId {
     egui::LayerId::new(egui::Order::Middle, egui::Id::unique("now-playing"))
 }
 
+pub(super) fn duration(app: &App) -> f32 {
+    if app.np_tab == NpTab::Lyrics {
+        // anim_bool_timed applies the theme's default duration multiplier.
+        super::console::motion::STUDIO / theme::BASE_SPEED
+    } else {
+        app.look().app.np_open_secs
+    }
+}
+
 pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
     // A spring's overshoot isn't for this: past its place it would leave a gap at the bottom.
-    let t = theme::anim_bool_timed(ctx, "np-open", app.np_open && app.current().is_some(), app.look().app.np_open_secs).min(1.0);
+    let t = theme::anim_bool_timed(ctx, "np-open", app.np_open && app.current().is_some(), duration(app)).min(1.0);
     ctx.data_mut(|d|d.insert_temp(egui::Id::unique("sheet-progress"),t));
     if t <= 0.001 {
         // Closed: nothing to decode for. It picks up from the music's place when opened.
@@ -127,6 +136,10 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
     let b = &look.background;
     let ctx = ui.ctx().clone();
     let painter = ui.painter_at(clip);
+    if app.np_tab == NpTab::Lyrics && app.shown_video().is_none() {
+        super::artwork_wash::studio(app, &painter, rect);
+        return;
+    }
     let art = matches!(b.mode, BgMode::Kawarp | BgMode::CoverStatic);
     // One colour: no cover, no gradient, no scrim. The visualizer still draws below.
     if app.flat_bg {
@@ -264,7 +277,7 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
         painter.rect_filled(rect,0.0,theme::with_alpha(app.cover_accent(),0.19));
     }
     // A phone's music isn't heard here: there'd be a row of flat bars.
-    if app.visualizer && app.playing() && app.shown_video().is_none() && !super::shell::on_phone(app) {
+    if app.np_tab != NpTab::Lyrics && app.visualizer && app.playing() && app.shown_video().is_none() && !super::shell::on_phone(app) {
         if app.np_tab != NpTab::Art {
             visualizer(app, &painter, rect);
         }
@@ -357,7 +370,7 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     let wide = content_wide(ui.ctx(), content);
     // Whether the title under the cover (or video) can show the quality pill beside the name.
     let title_badge = title_shows_badge(app, wide, video_mode);
-    let video_lyrics = video_mode && look.now_playing.video_lyrics && !app.no_lyrics() && wide;
+    let video_lyrics = false;
     let no_lyrics = app.no_lyrics() || (video_mode && !video_lyrics);
     // A song gets the switch too once its music video is found (or is playing). Songs, not
     // music videos, with videos off: no switch on a song, and no music video looked up for
@@ -395,9 +408,17 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     if app.fullscreen && look.now_playing.fullscreen_progress_px > 0.0 {
         fullscreen_progress(app, ui, ui.ctx().content_rect(), look.now_playing.fullscreen_progress_px);
     }
-    let deck = video.is_none() && content.width() >= 360.0 && content.height() >= 300.0;
+    let deck = video.is_none() && content.height() >= 120.0;
     let content = if deck { super::instrument::modes(app, ui, content) } else { content };
-    if deck && app.np_tab==NpTab::Art && app.focus_deck && content.height()>=300.0 {
+    if video.is_none() && app.np_tab == NpTab::Lyrics {
+        app.np_beside_fits = beside_fits(app,ui.ctx(),content);
+        if !app.window_hidden {
+            let mut stage = ui.new_child(egui::UiBuilder::new().max_rect(content));
+            let reveal = super::console::motion::replacement(ui.ctx(), egui::Id::unique("studio-track"), egui::Id::unique(&track.id));
+            if !app.studio.prefs.eco { stage.multiply_opacity(0.7 + 0.3 * reveal); }
+            super::studio::show(app,&mut stage,content,&track,now);
+        }
+    } else if deck && app.np_tab==NpTab::Art && app.focus_deck && content.height()>=300.0 {
         super::instrument::immersive(app,ui,content,&track);
     } else if deck && app.np_tab == NpTab::Art && !app.focus_deck && content.width() >= 660.0 && content.height() >= 340.0 {
         super::instrument::studio(app, ui, content, &track);
@@ -547,7 +568,7 @@ fn notch_header(app: &mut App, ui: &mut Ui, heard: &crate::model::Track, lyrics_
 /// The quality pill is left out where it would touch the Song/Video switch at `switch_at`.
 /// Their full width now, and whether one has keyboard focus.
 #[allow(clippy::too_many_arguments)]
-fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, compact: bool, no_lyrics: bool, video_mode: bool, title_badge: bool, switch_at: Option<Rect>) -> (f32, bool) {
+fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, compact: bool, _no_lyrics: bool, video_mode: bool, title_badge: bool, switch_at: Option<Rect>) -> (f32, bool) {
     let h = if compact { super::titlebar::NOTCH_BUTTON.y } else { ui.max_rect().height() };
     let (slot, _) = ui.allocate_exact_size(vec2(full_w * t, h), Sense::hover());
     let mut eui = ui.new_child(
@@ -593,11 +614,11 @@ fn header_extras(app: &mut App, ui: &mut Ui, full_w: f32, t: f32, alpha: f32, co
     // A song without lyrics: the chip is off and does nothing, but the choice stays
     // Lyrics so the next song that has them shows them.
     let lyr = ui.scope(|ui| {
-        if no_lyrics {
+        if video_mode {
             ui.disable();
             ui.multiply_opacity(0.45);
         }
-        chip(ui, crate::tr!("settings-lyrics"), app.np_tab == NpTab::Lyrics && !no_lyrics).on_disabled_hover_text(if video_mode { crate::tr!("player-video-lyrics") } else { crate::tr!("player-no-lyrics") })
+        chip(ui, crate::tr!("signal-studio"), app.np_tab == NpTab::Lyrics).on_disabled_hover_text(if video_mode { crate::tr!("player-video-lyrics") } else { crate::tr!("player-no-lyrics") })
     });
     if lyr.inner.clicked() {
         app.toggle_lyrics();
@@ -1079,7 +1100,7 @@ fn np_content(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::T
         rui.set_clip_rect(clip);
         rui.multiply_opacity(panel_vis * vis);
         match tab {
-            NpTab::Lyrics if beside => {
+            NpTab::Lyrics if beside && app.lyrics_on_screen() => {
                 // Lyrics on the left, Up next in a column on the right. (No more than half
                 // while the cover is still making room.)
                 let qw = split.queue.min((r.width() - BESIDE_GAP) * 0.5);
@@ -1092,7 +1113,8 @@ fn np_content(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::T
                 qui.set_clip_rect(qr.intersect(rui.clip_rect()));
                 super::shell::queue_list(app, &mut qui, "np-beside");
             }
-            NpTab::Lyrics => lyrics_panel(app, &mut rui, r, now, centered),
+            NpTab::Lyrics if app.lyrics_on_screen() => lyrics_panel(app, &mut rui, r, now, centered),
+            NpTab::Lyrics => {}
             NpTab::Related => super::related::panel(app, &mut rui, now),
             NpTab::Comments => super::comments::panel(app, &mut rui),
             _ => super::shell::queue_list(app, &mut rui, "np"),
@@ -2005,7 +2027,7 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
     let seek = if total > 0.0 { seek.on_hover_cursor(egui::CursorIcon::PointingHand) } else { seek };
     seek.widget_info(|| egui::WidgetInfo::slider(total > 0.0, pos as f64, crate::tr!("ui-seek")));
     app.seek_wheel.hover(&seek);
-    let lit = theme::anim_bool(ui.ctx(), id.with("h"), seek.hovered() || seek.dragged(), 0.15);
+    let lit = theme::anim_bool(ui.ctx(), id.with("h"), seek.hovered() || seek.dragged(), super::console::motion::TOOLTIP);
     let thick = 2.5 + 1.5 * lit;
     let track_r = Rect::from_center_size(pos2(hit.center().x, line_y), vec2(hit.width(), thick));
     let frac = if total > 0.0 { (pos / total).clamp(0.,1.) } else { 0.0 };
@@ -2023,9 +2045,13 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
         widgets::paint_wave(ui.painter(), wave, tall, egui::Align::Center, filled.right(), (fill, theme::with_alpha(Color32::WHITE, 0.35)), grown);
     }
     if grown<0.01{
-        for i in 1..(track_r.width()/6.0) as usize{
-            ui.painter().vline(track_r.left()+i as f32*6.0,track_r.y_range(),egui::Stroke::new(1.4,super::console::material(false)));
+        let mut gaps = egui::Mesh::default();
+        let ink = super::console::material(false);
+        for i in 1..(track_r.width()/6.0) as usize {
+            let center = track_r.left_center() + vec2(i as f32 * 6., 0.);
+            gaps.add_colored_rect(Rect::from_center_size(center, vec2(1.4, thick)), ink);
         }
+        ui.painter().add(gaps);
     }
     widgets::focus_ring(ui,&seek,hit,3.0);
     if seek.has_focus() && total>0.0 {
@@ -2799,7 +2825,7 @@ fn copied_toast(app: &mut App, copied: Option<karaoke::Copied>) {
 
 /// Unison's credit under its unsynced lyrics, as the synced view has it: "Lyrics from
 /// Unison" linked to the song there, and who submitted them linked to their page.
-fn unison_credit(ui: &mut Ui, c: &crate::lyrics::UnisonCredit) {
+pub(super) fn unison_credit(ui: &mut Ui, c: &crate::lyrics::UnisonCredit) {
     let text = |t: String| egui::RichText::new(t).font(theme::regular(11.5)).color(theme::text_faint());
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
@@ -2986,9 +3012,9 @@ fn lyric_options(app: &mut App, ui: &mut Ui) {
         app.lyrics_extras_gen += 1;
         app.lyric_view.reset();
         // Its answer is the song's lyrics: not asked for again meanwhile.
-        app.lyrics_ask.asked_elsewhere(&track.id, std::time::Instant::now());
+        app.lyrics_ask.start(&track.id);
         let edit = app.lyric_edits.begin(&track.id);
-        app.backend.request(crate::backend::Req::ClearCustomLyrics { track, edit });
+        app.backend.request(crate::backend::Req::ClearCustomLyrics { track, edit, session: app.lyrics_ask.ticket() });
     }
 }
 

@@ -4,6 +4,8 @@ SIGNAL is an independent modified distribution of [Aeri](https://github.com/grap
 
 On 2026-12-28 the SIGNAL project modified the desktop shell, themes, transport, browsing, audio display, lyrics, mini player, localization, branding, update feed and distribution. The source and modifications are distributed under [GNU GPL version 3 only](LICENSE). The [v2.1.0 tag](https://github.com/ysprinz/SIGNAL/tree/v2.1.0) contains the matching source, build files and launcher.
 
+On 2026-12-28 SIGNAL v2.2 modified motion preferences, rendering, Studio, lyrics lookup and caching, controls, settings and documentation. The v2.1.0 tag corresponds to the earlier downloadable archive.
+
 ## Upstream attribution
 
 Based on Aeri. Credit to the original developers and contributors. The checkout at commit 8050c35d70dd82dcd9bf7b8ab924bac3d82b1317 records contributions by grapedjuice, Suko, René, Burak Çayır, Pelotrio, Helbet Mathias and many others. The source history linked above is authoritative for individual contributions. The upstream Cargo manifest identifies GPL-3.0-only. The root license and the 12 additional upstream license files were compared byte for byte against that revision.

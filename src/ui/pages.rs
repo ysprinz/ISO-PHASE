@@ -39,7 +39,7 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     }
     widgets::set_scroll_to_song(ui.ctx(), app.scroll_to_song.as_ref().map(|(_, id)| id.as_str()));
     arrive::page(ui.ctx(), app.page_changed);
-    let t = if theme::anim_off() { 1.0 } else { theme::ease_out(((now - app.page_changed) / theme::secs(super::console::motion::PAGE)) as f32) };
+    let t = if !super::console::profile::decorative() { 1.0 } else { super::console::motion::Curve::Enter.at(((now - app.page_changed) / theme::secs(super::console::motion::PAGE)) as f32) };
     let rise = app.look().app.page_rise_px * theme::motion_amount() * (1.0 - t);
     if rise > 0.0 {
         ui.add_space(rise);
@@ -48,7 +48,7 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
         // The fade-in finishes even when nothing else is drawing frames.
         ui.ctx().request_repaint();
     }
-    ui.set_opacity(0.15 + 0.85 * t);
+    ui.multiply_opacity(0.45 + 0.55 * t);
     let page = app.page.clone();
     let insets = app.page_insets;
     if page == Page::Home && app.look().app.scrollbar_home_hidden && !theme::always_show_scrollbars() {
@@ -4788,6 +4788,29 @@ fn settings_appearance(app: &mut App, ui: &mut Ui) {
         });
     });
     settings_section(ui, tr!("settings-section-motion"), None, None, |ui| {
+        use super::console::profile::{Profile, system_reduced};
+        let choices = [(Profile::Fluid, tr!("signal-fluid")), (Profile::Minimal, tr!("signal-minimal")), (Profile::Reduced, tr!("signal-reduced"))];
+        let label = choices.iter().find(|v| v.0 == app.motion_profile).unwrap().1;
+        let desc = if system_reduced() { tr!("signal-system-motion") } else { tr!("signal-profile-desc") };
+        setting_row(ui, tr!("signal-profile"), Some(desc), |ui| {
+            let button = dropdown_button(ui, label, 160., tr!("signal-profile"));
+            widgets::menu_popup(&button).show(|ui| {
+                widgets::menu_body(ui, 160.);
+                for (p, name) in choices {
+                    if option_row(ui, name, app.motion_profile == p).clicked() {
+                        app.motion_profile = p;
+                        ui.close();
+                        app.motion_profile.apply(ui.ctx(), app.anim_speed, app.motion_amount);
+                        ui.ctx().request_repaint();
+                    }
+                }
+            });
+        });
+        divider(ui);
+        setting_row(ui, tr!("signal-startup"), None, |ui| {
+            toggle(ui, &mut app.startup_motion, tr!("signal-startup"));
+        });
+        divider(ui);
         setting_row(ui, tr!("settings-motion-amount"), Some(tr!("settings-motion-amount-desc")), |ui| {
             percent_stepper(ui, &mut app.motion_amount, theme::MOTION_RANGE, tr!("settings-motion-more"), tr!("settings-motion-less"));
         });
@@ -6399,7 +6422,7 @@ pub(super) fn switch_row(ui: &mut Ui, mark: char, on: &mut bool, label: &str, hi
     if h > 0.0 {
         ui.painter().rect_filled(rect, theme::menu_item_radius(), theme::glass(0.08 * h));
     }
-    let t = theme::anim_bool(ui.ctx(), resp.id.with("t"), value, 0.16);
+    let t = theme::anim_bool(ui.ctx(), resp.id.with("t"), value, super::console::motion::TOGGLE);
     let track = Rect::from_center_size(pos2(rect.right() - 27.0, rect.top() + 17.0), vec2(32.0, 18.0));
     let accent = ui.ctx().data(|d| d.get_temp::<Color32>(egui::Id::unique("accent"))).unwrap_or(theme::RED);
     ui.painter().rect_filled(track, 9.0, theme::lerp_color(theme::glass(0.16 + 0.06 * h), accent, t));
@@ -7013,7 +7036,7 @@ pub(super) fn toggle(ui: &mut Ui, on: &mut bool, name: &str) -> egui::Response {
     let value = *on;
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), value, name));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let t = theme::anim_bool(ui.ctx(), resp.id.with("t"), value, 0.16);
+    let t = theme::anim_bool(ui.ctx(), resp.id.with("t"), value, super::console::motion::TOGGLE);
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
     let accent = ui.ctx().data(|d| d.get_temp::<Color32>(egui::Id::unique("accent"))).unwrap_or(theme::RED);
     let fade = if ui.is_enabled() { 1.0 } else { 0.4 };

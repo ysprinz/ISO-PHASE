@@ -1,4 +1,36 @@
-# Local validation · SIGNAL v2.1
+# SIGNAL v2.2 validation
+
+## Performance comparison
+
+The baseline was the working 2.2 tree with the existing Studio, cover background and lyric glow, immediately before the motion work. Both native binaries used the same locked dependencies and Linux release flags as the distributed 2.1 build, shown below. The comparison was made before a final change to the profile dropdown in Settings. That control is outside the measured views.
+
+Fedora Linux, a headless Weston compositor, Mesa llvmpipe software rendering, a muted local fixture and an initial 1440 × 900 window. Each build followed the same scripted wheel, navigation, resize, lyric scroll and track change sequence. Wayland client tracing recorded successive buffer attachments on the main surface. CPU adds process user and system seconds. Memory is peak resident MiB. First buffer is relative to the first Wayland message.
+
+| Run | Median gap ms | p95 gap ms | Gaps over 16.67 ms | First buffer ms | CPU s | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Discover before | 33.16 | 48.50 | 211 / 217 | 1006 | 16.05 | 232.9 |
+| Discover after | 32.57 | 45.45 | 228 / 249 | 210 | 18.53 | 232.7 |
+| Studio before | 18.22 | 30.31 | 354 / 453 | 152 | 18.96 | 208.2 |
+| Studio after | 16.94 | 24.25 | 292 / 499 | 146 | 21.89 | 214.8 |
+
+In the wheel interval between 1.85 and 4.2 seconds, Discover's median gap was 35.75 ms before and 35.87 ms after. The 95th percentile fell from 52.79 to 45.74 ms. The longest full-run gap increased from 82.99 to 164.58 ms. In Studio the longest gap fell from 46.57 to 42.35 ms. Both new runs submitted more frames and consumed more aggregate CPU time.
+
+These single runs include startup, deliberate idle periods, compositor pacing and other workstation activity during compilation and tests. They show neither a sustained 60 Hz result nor a reliable startup speedup. Buffer submissions cannot establish physical dropped frames, GPU utilization, or separate UI and compositor costs. Hardware acceleration, minimized power consumption and physical high-refresh displays remain unmeasured. The Linux launcher retains its existing compatibility setting.
+
+## Functional coverage
+
+The locked development and optimized Linux builds completed. After routing the animation selector through the themed menu, the rebuilt suite finished in 76.23 seconds with 2,348 passed, 0 failed and 55 ignored. The final selector was also checked in the live development build.
+
+- Verified native rendering at 1440 × 900 and compact sizes, short startup, track-dependent Home artwork, category dragging, daily selection, Studio and synchronized line follow.
+- Exercised volume and seek dragging, timestamp preview, changing tracks, rail navigation, queue reordering, settings search and scrolling a synthetic 10,000-entry local downloads library.
+- Checked queue order and the matching active row after a drag. Tested media used a local silent fixture with synthetic metadata. The test did not validate external provider availability or physical audio output.
+- The regression suite includes session cancellation, seek and timestamp boundaries, manual scrolling, compact layouts, spring convergence, easing bounds, profile mapping and settings import validation. Local mock servers need loopback permission.
+- No changes to dependency versions. The internal package version is 2.2.0.
+
+- Verified a saved Minimal profile, a live Fluid to Reduced change and a GTK reduced-motion override in separate test profiles.
+
+## Previous validation for v2.1
+
 
 This document covers source validation for version 2.1. Screenshots and development binaries remain local. The optimized Linux executable launched successfully and rendered Discover under Weston. The published 2.0 preview is a separate build.
 

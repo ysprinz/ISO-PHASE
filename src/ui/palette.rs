@@ -569,7 +569,7 @@ fn matches_for<'a>(cache: &'a mut Option<Matches>, entries: Vec<Entry>, query: &
 }
 
 pub(super) fn show(app: &mut App, ctx: &egui::Context) {
-    let entrance = super::console::motion::spring(ctx,id().with("entrance"), f32::from(app.palette.open),super::console::motion::LAYOUT);
+    let entrance = super::console::motion::spring(ctx,id().with("entrance"), f32::from(app.palette.open),super::console::motion::MENU);
     if !app.palette.open {
         app.palette.cache = None;
         return;

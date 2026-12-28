@@ -1204,7 +1204,7 @@ fn paint_cover_wide(ui: &Ui, rect: Rect, thumbs: &[Thumb], radius: f32, zoom: f3
     cover_px_shown(ui, rect, thumbs, radius, zoom, px, true);
 }
 
-fn cover_px_shown(ui: &Ui, rect: Rect, thumbs: &[Thumb], radius: f32, zoom: f32, px: u32, wide: bool) -> bool {
+pub(super) fn cover_px_shown(ui: &Ui, rect: Rect, thumbs: &[Thumb], radius: f32, zoom: f32, px: u32, wide: bool) -> bool {
     if !ui.is_rect_visible(rect) {
         return true;
     }
@@ -1379,11 +1379,12 @@ pub fn card_sized(ui: &mut Ui, c: &Card, size: Vec2, wide: bool, liked: bool, pi
     let resp = named(resp, &c.title).on_hover_cursor(egui::CursorIcon::PointingHand);
     // `pointer_on`, not hovered: the play button on top takes the hover, and the
     // card must stay "hovered" while the pointer is on it or the button would vanish.
-    let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), pointer_on(&resp), 0.22);
+    let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), pointer_on(&resp), super::console::motion::HOVER);
     let look = &crate::preset::active().app;
     let cl = &look.card_look;
     // The whole picture lifting on hover, inside the space it's been given.
-    let press = if resp.is_pointer_button_down_on() { look.controls.press_cards } else { 1.0 };
+    let down = theme::anim_bool(ui.ctx(), resp.id.with("card-press"), resp.is_pointer_button_down_on(), super::console::motion::PRESS);
+    let press = egui::lerp(1.0..=look.controls.press_cards, down * theme::motion_amount().min(1.));
     let img = Rect::from_center_size(rect.min + size / 2.0 - vec2(0.0, cl.lift_px * h * theme::motion_amount()), size * ((1.0 + (cl.hover_scale - 1.0) * h) * press));
     let radius = if c.round { img_h / 2.0 } else { theme::card_radius().min(img_h / 2.0) };
     if let Some([y, blur, a]) = cl.shadow.filter(|_| cl.shadow_rest || h > 0.0) {
@@ -1679,7 +1680,7 @@ fn popup_extras(ctx: &egui::Context, id: egui::Id, open: bool) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("menu-opened"), since));
     // Off: the menu is open at full size from its first frame.
     let since = if theme::anim_off() { f64::NEG_INFINITY } else { since };
-    if look.menu_look.item_slide > 0.0 && now - since < theme::secs(0.2) {
+    if look.menu_look.item_slide > 0.0 && now - since < theme::secs(super::console::motion::MENU as f64) {
         ctx.request_repaint();
     }
     let scale = match look.menu_look.pop {
@@ -1875,8 +1876,9 @@ fn menu_row_at(ui: &mut Ui, glyph: Option<char>, label: &str, arrow: bool, unlik
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width().max(need), m.row_px.max(26.0)), Sense::click());
     let response = named(response, label).on_hover_cursor(egui::CursorIcon::PointingHand);
     let lit = response.hovered() || (opens && submenu_open(ui, &response));
-    if lit {
-        ui.painter().rect_filled(rect, theme::menu_row_radius(), theme::glass(m.hover));
+    let emphasis = theme::anim_bool(ui.ctx(), response.id.with("row-ink"), lit, super::console::motion::INSTANT);
+    if emphasis > 0. {
+        ui.painter().rect_filled(rect, theme::menu_row_radius(), theme::glass(m.hover * emphasis));
     }
     if m.separator > 0.0 {
         ui.painter().hline(rect.x_range(), rect.bottom() + ui.spacing().item_spacing.y / 2.0, egui::Stroke::new(1.0, theme::glass(m.separator)));
@@ -1885,7 +1887,7 @@ fn menu_row_at(ui: &mut Ui, glyph: Option<char>, label: &str, arrow: bool, unlik
     // Rows slide in as the menu opens.
     let slide = if m.item_slide > 0.0 && !theme::anim_off() {
         let since = ui.ctx().input(|i| i.time) - ui.ctx().data(|d| d.get_temp::<f64>(egui::Id::unique("menu-opened"))).unwrap_or(0.0);
-        m.item_slide * (1.0 - theme::ease_out(since as f32 / theme::secs(0.2) as f32))
+        m.item_slide * (1.0 - theme::ease_out(since as f32 / theme::secs(super::console::motion::MENU as f64) as f32))
     } else {
         0.0
     };
@@ -3633,7 +3635,8 @@ pub fn paint_squircle_image(painter: &egui::Painter, tex: egui::TextureId, rect:
 
 /// Song rows still on their way, at the end of a list that's coming in.
 pub fn skeleton_rows(ui: &mut Ui, time: f64, rows: usize) {
-    let animate = !theme::anim_off() && theme::motion_amount()>0.;
+    let animate = super::console::profile::decorative();
+    let tone = theme::glass_panel(if animate { 0.066 + 0.014 * (time as f32 * 3.4).sin() } else { 0.06 });
     let mut visible=false;
     for i in 0..rows {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), crate::preset::active().app.row_look.height), Sense::hover());
@@ -3646,21 +3649,20 @@ pub fn skeleton_rows(ui: &mut Ui, time: f64, rows: usize) {
             (Rect::from_min_size(pos2(r.left() + 64.0, cy - 13.0), vec2((r.width() * [0.29,0.21,0.34,0.25][i%4]).min(292.0), 10.0)), 4.0),
             (Rect::from_min_size(pos2(r.left() + 64.0, cy + 4.0), vec2((r.width() * 0.18).min(160.0), 9.0)), 4.0),
         ] {
-            ui.painter().rect_filled(b, radius, theme::glass_panel(0.06));
-            if animate { shimmer_band(ui, b, radius, time); }
+            ui.painter().rect_filled(b, radius, tone);
         }
         visible=true;
     }
     if visible && animate {ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));}
 }
 
-/// Shimmering placeholder blocks while a page loads.
+/// Pulsing placeholder blocks while a page loads.
 pub fn skeleton(ui: &mut Ui, time: f64, rows: usize, card: f32) {
-    let animate = !theme::anim_off() && theme::motion_amount()>0.;
+    let animate = super::console::profile::decorative();
+    let tone = theme::glass_panel(if animate { 0.066 + 0.014 * (time as f32 * 3.4).sin() } else { 0.06 });
     let shimmer = |ui: &Ui, r: Rect, radius: f32| {
         if !ui.is_rect_visible(r){return}
-        ui.painter().rect_filled(r, radius, theme::glass_panel(0.06));
-        if animate {shimmer_band(ui, r, radius, time);}
+        ui.painter().rect_filled(r, radius, tone);
     };
     let top = ui.cursor().top();
     for _ in 0..rows {
@@ -3677,7 +3679,7 @@ pub fn skeleton(ui: &mut Ui, time: f64, rows: usize, card: f32) {
             }
         });
     }
-    // The shimmer needs frames only while it's on screen, and 15 fps is plenty.
+    // The pulse needs frames only while it's on screen, and 15 fps is plenty.
     if animate && ui.is_rect_visible(Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.cursor().top())) {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
     }

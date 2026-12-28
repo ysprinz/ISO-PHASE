@@ -11,9 +11,9 @@ use egui::{Id, Rect, Shape, Ui, vec2};
 use crate::theme;
 
 /// One item's own fade, and how far apart two items of a group start, before
-/// [`theme::motion`] (written at the app's usual speed, these run 0.27 s and 23 ms).
-const FADE: f64 = 0.42;
-const STEP: f64 = 0.035;
+/// [`theme::motion`] (written at the app's usual speed, these run 0.17 s and 12 ms).
+const FADE: f64 = 0.26;
+const STEP: f64 = 0.018;
 /// Past this many, items come in with the last: a long list doesn't keep arriving.
 const MAX_SEQ: usize = 5;
 /// A theme's slow fades slow the cascade, up to this much: a shelf still settles in
@@ -53,7 +53,7 @@ pub fn page(ctx: &egui::Context, changed: f64) {
 /// view, None while it hasn't (what's laid out off screen isn't seen arriving).
 pub fn group(ui: &Ui, key: impl Hash + std::fmt::Debug) -> Option<f64> {
     // Off: nothing arrives, it's there.
-    if crate::theme::anim_off() {
+    if !super::console::profile::decorative() {
         return None;
     }
     let id = Id::unique("arrive").with(key);

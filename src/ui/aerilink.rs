@@ -19,7 +19,7 @@ use crate::remote::RepeatMode;
 use crate::sources::{AddError, UserSource, shown};
 
 use super::hidden::Hidden;
-use super::lyrics_ask::STALLED;
+const STALLED: std::time::Duration = std::time::Duration::from_millis(500);
 use super::pages::{divider, setting_row, settings_section, toggle};
 use super::queue::Entry;
 use super::responses::remote_move;

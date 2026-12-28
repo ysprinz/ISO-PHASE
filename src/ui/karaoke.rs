@@ -1547,6 +1547,22 @@ impl View {
         self.user_until = 0.0;
     }
 
+    /// Keep the blurred glyph mask in line-local coordinates. Scrolling only
+    /// translates the textured quad. Retain at most the incoming and outgoing lines.
+    pub(super) fn studio_mask(&mut self, ctx: &egui::Context, g: &Arc<Galley>) -> Option<(TextureId, Rect, Rect)> {
+        self.shown_pass = ctx.cumulative_pass_nr();
+        let atlas = ctx.fonts(|fv| fv.font_image_size());
+        let ppp = ctx.pixels_per_point();
+        let key = (hash(("studio-glow", g.job.text.as_str(), g.size().x.to_bits(), g.size().y.to_bits(), ppp.to_bits(), crate::theme::fonts_generation())), usize::MAX);
+        let radius = 5.0;
+        if let Some(hit) = self.glow.cached_line(ctx, key, radius, 1.0) { return Some(hit); }
+        if self.glow.lines.len() >= 2 {
+            let oldest = self.glow.lines.iter().min_by(|a,b| a.1.3.total_cmp(&b.1.3)).map(|(k,_)| *k);
+            if let Some(old) = oldest { self.glow.lines.remove(&old); }
+        }
+        self.glow.blurred_line(ctx, key, radius, &[], &[(g.clone(), Pos2::ZERO, 1.0)], &[], 1.0, atlas, ppp)
+    }
+
     /// CSS `text-shadow: 0 0 <blur>` for a laid-out text at `at`: the same Gaussian the
     /// lyric glow uses (σ = blur / 2), as a white mask to tint when painting.
     pub fn text_glow(&mut self, ctx: &egui::Context, g: Arc<Galley>, at: Pos2, blur: f32) -> Option<(TextureId, Rect, Rect)> {
@@ -2530,7 +2546,7 @@ impl Xf {
 }
 
 /// Lines fade out over the top and bottom edges of the view instead of being cut off there.
-fn fade_edges(ctx: &egui::Context, layer: egui::LayerId, from: ShapeIdx, rect: Rect, size: f32) {
+pub(super) fn fade_edges(ctx: &egui::Context, layer: egui::LayerId, from: ShapeIdx, rect: Rect, size: f32) {
     let zone = (size * 1.6).min(rect.height() * 0.15).max(1.0);
     let edge = EdgeFade { axis: 1, range: [rect.top(), rect.bottom()], zones: [zone; 2], band: 2.0 };
     ctx.graphics_mut(|g| {
@@ -2561,6 +2577,12 @@ fn fade_shape(edge: &EdgeFade, shape: &mut Shape) {
 }
 
 /// A laid-out galley drawn through a line transform, as glyph quads on the font texture.
+pub(super) fn studio_scale(painter: &egui::Painter, g: &Galley, at: Pos2, scale: f32, color: Color32) {
+    let xf = Xf { origin: at, scale, content: at };
+    let atlas = painter.ctx().fonts(|fv| fv.font_image_size());
+    paint_galley(painter, g, Pos2::ZERO, &xf, color, atlas);
+}
+
 fn paint_galley(painter: &egui::Painter, g: &Galley, at: Pos2, xf: &Xf, color: Color32, atlas: [usize; 2]) {
     let mut mesh = Mesh::with_texture(TextureId::default());
     let none: [f32; 0] = [];

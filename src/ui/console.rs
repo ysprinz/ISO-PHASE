@@ -1,6 +1,7 @@
 //! Spatial primitives shared by the workspace, archive and player.
 pub(super) mod marks;
 pub(super) mod motion;
+pub(super) mod profile;
 use super::{Action, App, LibTab, Page, widgets};
 use crate::theme::{self, icon};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
@@ -30,12 +31,12 @@ pub(super) fn round(
 ) -> bool {
     let r = Rect::from_center_size(c, Vec2::splat(d));
     let b = hit(ui, r, id, label).on_hover_text(label);
-    let h = theme::anim_bool(ui.ctx(), id.with("hot"), b.hovered(), 0.14);
+    let h = theme::anim_bool(ui.ctx(), id.with("hot"), b.hovered(), motion::HOVER);
     let p = theme::anim_bool(
         ui.ctx(),
         id.with("down"),
         b.is_pointer_button_down_on(),
-        0.09,
+        motion::PRESS,
     );
     let radius = d * 0.5 + (h - 2.0 * p) * theme::motion_amount();
     ui.painter().circle_filled(
@@ -113,21 +114,17 @@ pub(super) fn dock(app: &mut App, ui: &mut Ui) {
                 || (i == 2
                     && matches!(app.page,Page::Library(t) if !matches!(t,LibTab::History|LibTab::Songs)))
         };
-        let k = theme::anim_bool(ui.ctx(), response.id.with("sel"), active, 0.22).clamp(0.0, 1.0);
-        let h = theme::anim_bool(ui.ctx(), response.id.with("h"), response.hovered(), 0.14);
-        let rad = size * 0.4
-            - if response.is_pointer_button_down_on() {
-                2.0
-            } else {
-                0.0
-            };
+        let k = theme::anim_bool(ui.ctx(), response.id.with("sel"), active, motion::TOGGLE).clamp(0.0, 1.0);
+        let h = theme::anim_bool(ui.ctx(), response.id.with("h"), response.hovered(), motion::HOVER);
+        let press = theme::anim_bool(ui.ctx(), response.id.with("press"), response.is_pointer_button_down_on(), motion::PRESS);
+        let rad = size * 0.4 - 2. * press * theme::motion_amount();
         ui.painter().circle_filled(
             center,
             rad,
             theme::lerp_color(theme::glass(0.08 * h), theme::text(), k),
         );
         if active {
-            let y = motion::spring(ui.ctx(), id.with("nav"), i as f32, motion::LAYOUT);
+            let y = motion::spring(ui.ctx(), id.with("nav"), i as f32, motion::FLUID);
             ui.painter()
                 .circle_filled(pos2(body.left(), top + size * (y + 0.5)), 3., a);
         }
@@ -272,7 +269,7 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
         .iter()
         .position(|c| c.selected)
         .map_or(0, |i| i + 1);
-    let selected = motion::spring(ui.ctx(), id.with("station"), active as f32, motion::CONTROL);
+    let selected = motion::spring(ui.ctx(), id.with("station"), active as f32, motion::PRECISION);
     egui::ScrollArea::horizontal()
         .id_salt(id)
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -342,10 +339,9 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
                         Stroke::new(1.0, theme::glass(if j == 0 { 0.7 } else { 0.3 })),
                     );
                 }
-                let color = if i == active || b.hovered() {
-                    theme::text()
-                } else {
-                    theme::text_dim()
+                let emphasis = (1. - (selected - i as f32).abs()).clamp(0., 1.);
+                let color = if b.hovered() { theme::text() } else {
+                    theme::lerp_color(theme::text_dim(), theme::text(), emphasis)
                 };
                 let g = widgets::galley(ui, name, theme::semibold(12.5), color, step - 5.0);
                 p.galley(pos2(x - g.size().x * 0.5, r.top() + 24.0), g, color);
@@ -502,7 +498,7 @@ fn secondary(
         b.is_pointer_button_down_on(),
         motion::PRESS,
     );
-    let k = theme::anim_bool(ui.ctx(), id.with("active"), active, motion::CONTROL);
+    let k = theme::anim_bool(ui.ctx(), id.with("active"), active, motion::ICON);
     let ink = theme::lerp_color(
         theme::lerp_color(theme::text_dim(), theme::text(), h),
         accent,
@@ -510,6 +506,8 @@ fn secondary(
     );
     ui.painter().circle_filled(c, 14., theme::glass(h * 0.065));
     let size = 16. + (h - 2. * press) * theme::motion_amount();
+    let direction = match g { icon::SKIP_BACK => -1., icon::SKIP_FORWARD => 1., _ => 0. };
+    let c = c + vec2(direction * 2. * press * theme::motion_amount(), 0.);
     if g == icon::MONITOR_SPEAKER {
         marks::draw(ui, c, size, marks::Mark::Output, ink);
     } else {
@@ -616,6 +614,10 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     super::bar_swipe::swipe(app, ui.ctx(), song_area, "bar", None);
     let at = pos2(art.right() + 11., mid.y - 18.);
     let width = song_area.right() - at.x - 6.;
+    let change = motion::replacement(ui.ctx(), id.with("identity"), egui::Id::unique(&t.id));
+    let at = at + vec2(0., 3. * (1. - change) * theme::motion_amount());
+    let opacity = ui.opacity();
+    ui.multiply_opacity(0.32 + 0.68 * change);
     song_title(
         ui,
         Rect::from_min_size(at, vec2(width, 20.)),
@@ -631,6 +633,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
         theme::text_dim(),
         width,
     );
+    ui.set_opacity(opacity);
     let liked = app.heard_liked();
     if heart {
         let c = left.right_center() - vec2(23., 0.);
@@ -650,7 +653,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
             ui.ctx(),
             b.id.with("fill"),
             f32::from(liked),
-            motion::CONTROL,
+            motion::PRECISION,
         );
         widgets::heart(
             ui,
@@ -733,7 +736,7 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
                     ui.ctx(),
                     id.with("playing"),
                     f32::from(playing),
-                    motion::CONTROL,
+                    motion::PRECISION,
                 )
                 .clamp(0., 1.),
             );
@@ -912,7 +915,7 @@ pub(super) fn matrix(ui: &Ui, r: Rect, style: usize, dense: bool, brightness: f3
     if !ui.is_rect_visible(r) {
         return;
     }
-    let motion = !theme::anim_off() && theme::motion_amount() > 0.0;
+    let motion = profile::decorative();
     let phase = if motion {
         ui.input(|i| i.time) as f32 * theme::anim_speed() * 1.35
     } else {

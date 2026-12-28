@@ -12,7 +12,7 @@ use crate::theme;
 
 /// How long a cover takes to fade in, at the theme's own animation speed. About as long
 /// as the background's colours take to start moving, so the two read as one change.
-const FADE_SECS: f64 = 0.5;
+const FADE_SECS: f64 = super::console::motion::LAYOUT as f64;
 
 /// How long a new cover may take to load before it fades in anyway (over its placeholder):
 /// a cover that never loads mustn't keep the last song's up.
@@ -102,26 +102,35 @@ impl<T: Clone> Layers<T> {
 /// covers of the songs before it. `key` tells one place's covers from another's; places
 /// that take over from each other (Now Playing's layouts, as lyrics come and go) share
 /// one, so a fade carries on across the switch.
-pub fn show(ui: &mut Ui, key: &str, song: &Track, mut paint: impl FnMut(&mut Ui, &Track) -> bool) {
+pub fn show(ui: &mut Ui, key: &str, song: &Track, paint: impl FnMut(&mut Ui, &Track) -> bool) {
+    dissolve(ui, egui::Id::unique(("cover-fade", key)), song,
+        |a,b| a.id==b.id && a.thumbs==b.thumbs, paint);
+}
+
+pub(super) fn dissolve<T: Clone + Send + Sync + 'static>(
+    ui: &mut Ui, id: egui::Id, song: &T, same: impl Fn(&T, &T) -> bool, mut paint: impl FnMut(&mut Ui, &T) -> bool,
+) {
     // Every song's tile is the same see-through one: two at once would only show darker.
-    if crate::covers::hidden() {
+    if crate::covers::hidden() || theme::anim_off() {
         paint(ui, song);
         return;
     }
-    let id = egui::Id::unique(("cover-fade", key));
     let ctx = ui.ctx().clone();
     let now = ctx.input(|i| i.time);
     let secs = FADE_SECS / f64::from(theme::anim_speed());
     let pass = ctx.cumulative_pass_nr();
     // Not drawn last pass (Now Playing just opened, the mini player just came up): what it
     // showed then is stale, and fading from it would bring back an old song's cover.
-    let mut layers = ctx.data(|d| d.get_temp::<Layers<Arc<Track>>>(id)).filter(|l| l.pass + 1 >= pass).unwrap_or_default();
+    let mut layers = ctx.data(|d| d.get_temp::<Layers<Arc<T>>>(id)).filter(|l| l.pass + 1 >= pass).unwrap_or_default();
     layers.pass = pass;
     // A new picture for the same song (a bigger one, found partway in) comes in as a cover
     // of its own: swapped into the old one's place, nothing would show while it loads.
-    let same = |a: &Arc<Track>, b: &Arc<Track>| a.id == b.id && a.thumbs == b.thumbs;
-    if layers.layers.last().is_none_or(|l| l.item.id != song.id || l.item.thumbs != song.thumbs) {
-        layers.show(&Arc::new(song.clone()), same, now, theme::anim_off());
+    if layers.layers.last().is_none_or(|l| !same(&l.item, song)) {
+        layers.show(&Arc::new(song.clone()), |a,b| same(a,b), now, false);
+    } else if !layers.fading() {
+        paint(ui, song);
+        ctx.data_mut(|d| d.insert_temp(id, layers));
+        return;
     }
     layers.wait_over(now);
     let base = ui.opacity();
@@ -138,7 +147,12 @@ pub fn show(ui: &mut Ui, key: &str, song: &Track, mut paint: impl FnMut(&mut Ui,
     }
     layers.settle(now, secs);
     if layers.fading() {
-        ctx.request_repaint();
+        // Image arrival wakes egui. While waiting, only schedule the placeholder deadline.
+        if layers.layers.len()==2 && let Some(top)=layers.layers.last().filter(|l| l.since.is_none()) {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64((top.added+LOAD_WAIT_SECS-now).max(0.)));
+        } else {
+            ctx.request_repaint();
+        }
     }
     ctx.data_mut(|d| d.insert_temp(id, layers));
 }

@@ -36,7 +36,7 @@ pub const KEYS: &[&str] = &[
     "audio_cache", "audio_cache_gb", "listening_history",
     // Look
     "language", "appearance", "custom_accent", "theme", "font", "accent_controls", "anim_bg", "bg_speed", "bg_brightness",
-    "anim_speed", "flat_bg", "flat_color", "glass_on", "classic_titlebar", "reactive_bg", "visualizer", "dim_bright",
+    "motion_profile", "startup_motion", "anim_speed", "flat_bg", "flat_color", "glass_on", "classic_titlebar", "reactive_bg", "visualizer", "dim_bright",
     "high_refresh", "smooth_scroll", "always_show_scrollbars", "compact_collection_actions", "rubber_band", "seek_knob_always", "waveform_seek_bar", "quality_badge", "centered_search_bar", "artist_column", "hide_covers", "time_left", "sidebar_collapsed", "np_art", "np_queue_beside",
     // Lyrics
     "show_roman", "roman_only", "show_trans", "quick_lyric_scroll", "lyrics_full_rate", "lyric_providers", "lyric_lang", "lyric_fallback_lang", "lyric_skip_languages", "lyric_skip_romanization", "lyric_offset",
@@ -72,6 +72,7 @@ fn fits(k: &str, v: &str) -> bool {
         "eq_gains" => v.split(',').all(number),
         "hidden_home_sections" | "hidden_tracks" | "hidden_song_titles" | "hidden_artists" | "discord" => serde_json::from_str::<serde_json::Value>(v).is_ok(),
         "flat_color" => crate::preset::hex(v).is_some(),
+        "motion_profile" => matches!(v, "fluid" | "minimal" | "reduced"),
         "anim_speed" => v == "off" || number(v),
         _ if NUMBERS.contains(&k) => number(v),
         _ if TEXT.contains(&k) => v.len() <= MAX_TEXT && !v.chars().any(char::is_control),
@@ -366,7 +367,7 @@ mod tests {
         for k in NUMBERS.iter().chain(TEXT) {
             assert!(KEYS.contains(k), "{k}");
         }
-        let special = ["eq_gains", "hidden_home_sections", "hidden_tracks", "hidden_song_titles", "hidden_artists", "discord", "flat_color", "anim_speed"];
+        let special = ["eq_gains", "hidden_home_sections", "hidden_tracks", "hidden_song_titles", "hidden_artists", "discord", "flat_color", "anim_speed", "motion_profile"];
         for k in KEYS.iter().filter(|k| !NUMBERS.contains(k) && !TEXT.contains(k) && !special.contains(k)) {
             let flag = [format!("\"{k}\", b("), format!("\"{k}\", if self."), format!("(\"{k}\", self.")];
             assert!(flag.iter().any(|f| sources.contains(f.as_str())), "{k} isn't saved as 1 or 0");

@@ -152,20 +152,20 @@ pub(super) fn feature(
     let open = super::console::hit(ui, art, id.with("cover"), &card.title);
     let h = theme::anim_bool(ui.ctx(), open.id.with("spin"), open.hovered(), 0.35)
         * theme::motion_amount();
-    let reveal = id.with(("sleeve", index));
-    let now = ui.input(|i| i.time);
-    let start = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(reveal, || now));
-    let amount = if theme::anim_off() {
-        0.
-    } else {
-        (1. - theme::ease_out(((now - start) / theme::secs(0.32)) as f32)) * theme::motion_amount()
-    };
-    if amount > 0.001 {
-        ui.ctx().request_repaint();
-    }
+    let progress =
+        super::console::motion::replacement(ui.ctx(), id.with("edition-change"), id.with(index));
+    let amount = (1. - progress) * theme::motion_amount();
     let center = art.center() + vec2(side * (0.33 + 0.04 * h - 0.08 * amount), 0.0);
     super::console::vinyl(ui, center, side * 0.47, accent, -0.55 + h * 0.6);
-    widgets::paint_cover(ui, art, &card.thumbs, 2.0, 1.0);
+    let sleeve = art.translate(vec2(0., -2. * h));
+    let px = (art.width() * ui.ctx().pixels_per_point()) as u32;
+    super::cover_fade::dissolve(
+        ui,
+        id.with("daily-sleeve"),
+        &card.thumbs,
+        |a, b| a == b,
+        |ui, thumbs| widgets::cover_px_shown(ui, sleeve, thumbs, 2., 1., px, false),
+    );
     widgets::right_click_menu(&open)
         .show(|ui| widgets::card_menu_contents(ui, card, false, None, acts));
     let title = super::console::hit(
@@ -178,7 +178,6 @@ pub(super) fn feature(
     if open.clicked() || title.clicked() {
         acts.push(Action::Open(card.target.clone()));
     }
-    let p = ui.painter();
     mono(
         ui,
         block.min + vec2(0.0, 10.0),
@@ -186,9 +185,12 @@ pub(super) fn feature(
         theme::text_dim(),
     );
     let d = (side * 0.21).clamp(42.0, 70.0);
+    let mut metadata = ui.new_child(egui::UiBuilder::new().max_rect(block));
+    metadata.multiply_opacity(0.35 + 0.65 * progress);
     heading(
-        ui,
+        &metadata,
         block
+            .translate(vec2(0., 5. * amount))
             .with_min_y(block.top() + 22.0)
             .with_max_y(block.bottom() - d - 6.0),
         &card.title,
@@ -219,6 +221,7 @@ pub(super) fn feature(
         }
     }
     if wide {
+        let p = ui.painter();
         p.vline(cut, art.y_range(), Stroke::new(1.0, theme::glass(0.15)));
         let rack = Rect::from_min_max(
             pos2(cut + 22.0, art.top()),
@@ -277,7 +280,7 @@ pub(super) fn feature(
             );
         }
     }
-    p.hline(
+    ui.painter().hline(
         r.x_range(),
         r.bottom() + 6.0,
         Stroke::new(1.0, theme::glass(0.15)),
@@ -454,7 +457,7 @@ pub(super) fn volume_dial(app: &mut App, ui: &Ui, c: Pos2, radius: f32) {
         ui.ctx(),
         resp.id.with("level"),
         v,
-        super::console::motion::CONTROL,
+        super::console::motion::SNAPPY,
     )
     .clamp(0., 1.);
     widgets::focus_ring(ui, &resp, r, 4.0);
@@ -494,9 +497,9 @@ pub(super) fn volume_dial(app: &mut App, ui: &Ui, c: Pos2, radius: f32) {
 }
 pub(super) fn modes(app: &mut App, ui: &Ui, r: Rect) -> Rect {
     let labels = [
-        crate::tr!("signal-studio"),
+        "Artwork",
         crate::tr!("signal-focus"),
-        crate::tr!("signal-lyrics"),
+        crate::tr!("signal-studio"),
     ];
     let w = (r.width() / 3.0).min(116.0);
     for (i, label) in labels.iter().enumerate() {
@@ -529,13 +532,66 @@ pub(super) fn modes(app: &mut App, ui: &Ui, r: Rect) -> Rect {
 }
 // The sheet already has an interruptible transition clock. Use the same one for
 // the sleeve. Convert the destination to screen coordinates before interpolation.
-fn shared_sleeve(ui: &Ui, target: Rect) -> Rect {
+#[derive(Clone, Copy)]
+pub(super) enum Sleeve {
+    Artwork,
+    Immersive,
+    Studio,
+}
+
+#[derive(Clone, Copy)]
+struct Travel {
+    mode: u8,
+    frame: u64,
+    from: Rect,
+    shown: Rect,
+    since: f64,
+}
+
+// Only a change of mode starts a flight. Window resizing changes the destination
+// without resetting the clock, and a second mode change starts where we are.
+pub(super) fn shared_sleeve(ui: &Ui, target: Rect, mode: Sleeve) -> Rect {
+    let mode = mode as u8;
     let t = ui
         .data(|d| d.get_temp::<f32>(egui::Id::unique("sheet-progress")))
         .unwrap_or(1.)
         .clamp(0., 1.);
-    if t >= 1. || theme::anim_off() || theme::motion_amount() == 0. {
+    let ctx = ui.ctx();
+    let frame = ctx.cumulative_frame_nr();
+    let now = ui.input(|i| i.time);
+    let key = egui::Id::unique("sleeve-travel");
+    if !super::console::profile::decorative() {
+        ui.data_mut(|d| d.remove::<Travel>(key));
         return target;
+    }
+    if t >= 1. {
+        let (shown, running) = ui.data_mut(|d| {
+            let at_rest = Travel {
+                mode,
+                frame,
+                from: target,
+                shown: target,
+                since: f64::NEG_INFINITY,
+            };
+            let flight = d.get_temp_mut_or_insert_with(key, || at_rest);
+            if flight.frame + 1 < frame {
+                *flight = at_rest;
+            }
+            if flight.mode != mode {
+                flight.mode = mode;
+                flight.from = flight.shown;
+                flight.since = now;
+            }
+            let k = super::console::motion::Curve::Emphasized
+                .at(((now - flight.since) / theme::secs(super::console::motion::SHARED)) as f32);
+            flight.frame = frame;
+            flight.shown = flight.from.lerp_towards(&target, k);
+            (flight.shown, k < 1.)
+        });
+        if running {
+            ctx.request_repaint();
+        }
+        return shown;
     }
     let Some((frame, from)) = ui.data(|d| d.get_temp::<(u64, Rect)>(egui::Id::unique("dock-art")))
     else {
@@ -557,8 +613,8 @@ pub(super) fn studio(app: &mut App, ui: &mut Ui, r: Rect, track: &Track) {
         art = art.translate(vec2(r.width() - side, 0.0));
         panel = panel.translate(vec2(-side * 1.17 - 20.0, 0.0));
     }
-    art = shared_sleeve(ui, art);
-    let spin = if theme::anim_off() {
+    art = shared_sleeve(ui, art, Sleeve::Artwork);
+    let spin = if !super::console::profile::decorative() || app.window_hidden {
         0.0
     } else {
         app.audio.status.position_smooth().as_secs_f32() * 0.17 * theme::motion_amount()
@@ -789,7 +845,11 @@ pub(super) fn immersive(app: &mut App, ui: &mut Ui, r: Rect, t: &Track) {
             Stroke::new(1.6, theme::glass(0.55)),
         );
     }
-    let art = shared_sleeve(ui, Rect::from_center_size(mid, Vec2::splat(side)));
+    let art = shared_sleeve(
+        ui,
+        Rect::from_center_size(mid, Vec2::splat(side)),
+        Sleeve::Immersive,
+    );
     super::cover_fade::show(ui, "immersive", t, |ui, track| {
         widgets::paint_song_cover_shown(
             ui,

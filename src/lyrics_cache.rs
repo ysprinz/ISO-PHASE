@@ -155,6 +155,13 @@ impl DiskCache {
     }
 
     /// Keep `set` (empty for "no lyrics"). Blocking IO: call from `spawn_blocking`.
+    pub fn forget_miss(&self, id: &str, netease: bool) {
+        if self.load(id, netease, crate::unix_secs()).is_some_and(|s| s.sources.is_empty())
+            && let Some(path) = self.file(id, netease) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
     pub fn store(&self, video_id: &str, netease: bool, set: &LyricsSet, now: u64) {
         let Some(path) = self.file(video_id, netease) else { return };
         let entry = Entry { version: VERSION, saved: now, video_id: video_id.to_owned(), netease, set: set.clone() };

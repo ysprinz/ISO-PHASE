@@ -8,6 +8,7 @@ mod account;
 mod actions;
 mod aerilink;
 mod arrive;
+mod artwork_wash;
 mod autoscroll;
 mod bar_swipe;
 mod collections;
@@ -31,6 +32,7 @@ mod karaoke;
 mod lists;
 mod lyric_prefs;
 mod lyrics_ask;
+mod studio;
 mod mini;
 mod move_downloads;
 mod notes;
@@ -759,6 +761,7 @@ pub struct App {
 
     // page data
     home: Option<HomeState>,
+    home_wash: artwork_wash::Wash,
     home_loading: bool,
     /// Home is asked for on the next visit: none has arrived yet, the last request
     /// failed, or something changed it.
@@ -1062,6 +1065,9 @@ pub struct App {
     /// How fast the interface animates, as a multiple of the theme's.
     anim_speed: f32,
     motion_amount: f32,
+    motion_profile: console::profile::Profile,
+    startup_motion: bool,
+    startup_at: Option<f64>,
     glyph_pattern: usize,
     compact_deck: bool,
     dense_matrix: bool,
@@ -1239,7 +1245,8 @@ pub struct App {
     /// its way (a custom pick, a reset), so only the latest request's answer is shown.
     lyrics_extras_gen: u64,
     /// When the playing song's lyrics are asked for (`ask_lyrics`).
-    lyrics_ask: lyrics_ask::LyricsAsk,
+    lyrics_ask: lyrics_ask::Session,
+    studio: studio::Studio,
     show_roman: bool,
     roman_only: bool,
     show_trans: bool,
@@ -1531,10 +1538,11 @@ impl App {
     fn sync_spectrum(&mut self) {
         let running = !self.window_hidden
             && !self.mini.busy()
+            && console::profile::decorative()
             && self.playing()
             && self.np_open
             && self.current().is_some()
-            && self.visualizer
+            && self.visualizer && !(self.np_tab == NpTab::Lyrics && (self.studio.prefs.eco || self.studio.compact))
             && !self.phone_plays()
             && self.shown_video().is_none();
         if running != self.spectrum_running || self.visualizer != self.spectrum_setting {
@@ -1714,6 +1722,7 @@ impl App {
             forgets_pending: 0,
             suggest_due: None,
             home: None,
+            home_wash: Default::default(),
             home_loading: true,
             home_stale: true,
             explore: None,
@@ -1964,6 +1973,9 @@ impl App {
             archive_mode: get("archive_mode").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
             matrix_power: shell::load_factor(get("matrix_power"), (0.25, 1.0, 0.25)),
             solid_bands: get("solid_bands").as_deref() == Some("1"),
+            motion_profile: console::profile::Profile::load(get("motion_profile")),
+            startup_motion: get("startup_motion").is_none_or(|v| v == "1"),
+            startup_at: Some(-1.),
             motion_amount: shell::load_factor(get("motion_amount"), theme::MOTION_RANGE),
             flat_bg: get("flat_bg").is_some_and(|v| v == "1"),
             flat_color: get("flat_color").as_deref().and_then(crate::preset::hex),
@@ -2061,6 +2073,7 @@ impl App {
             extras_asked: None,
             lyrics_extras_gen: 0,
             lyrics_ask: Default::default(),
+            studio: studio::Studio::load(get("studio_22")),
             roman_only: get("roman_only").is_some_and(|v| v == "1"),
             show_roman: get("show_roman").is_none_or(|v| v == "1"),
             show_trans: get("show_trans").is_none_or(|v| v == "1"),
@@ -2194,6 +2207,7 @@ impl App {
             Ok("comments") => app.np_tab = NpTab::Comments,
             Ok("related") => app.np_tab = NpTab::Related,
             Ok("upnext") => app.np_tab = NpTab::UpNext,
+            Ok("lyrics") => app.np_tab = NpTab::Lyrics,
             Ok("art") => app.np_tab = NpTab::Art,
             _ => {}
         }
@@ -2897,8 +2911,9 @@ impl eframe::App for App {
             ctx.request_repaint_after(std::time::Duration::from_secs(1));
         }
         // Before anything is timed this frame: toasts and the recognize window expire here.
-        theme::set_anim_speed(ctx, self.anim_speed);
-        theme::set_motion_amount(self.motion_amount);
+        static DETECT: std::sync::Once = std::sync::Once::new();
+        DETECT.call_once(|| console::profile::detect(ctx));
+        self.motion_profile.apply(ctx, self.anim_speed, self.motion_amount);
         ctx.data_mut(|d|d.insert_temp(console::pattern_id(),(self.glyph_pattern,self.dense_matrix,self.matrix_power)));
         theme::set_rubber_band(ctx, self.rubber_band);
         if theme::set_always_show_scrollbars(self.always_show_scrollbars) && self.chrome_applied.is_some() {
@@ -2988,7 +3003,7 @@ impl eframe::App for App {
             // This computer may sleep while a phone plays.
             a.set(crate::awake::Keep::of(playing && !self.phones.on(), video, self.keep_screen_on));
         }
-        self.request_lyric_extras();
+
         // Upload: files from the picker, or dropped onto the window.
         let mut files = self.picked_uploads.lock().unwrap().take().unwrap_or_default();
         files.extend(ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).filter(|p| !p.as_os_str().is_empty()).collect::<Vec<_>>()));
@@ -3097,6 +3112,7 @@ impl eframe::App for App {
         self.trim_hidden(ctx);
         comments::sweep_gifs();
         self.ask_lyrics(ctx);
+        if self.lyrics_ask.id().is_some() { self.request_lyric_extras(); }
         self.sync_spectrum();
         // Nothing takes a video's frames now, while its decoder would go on working in bursts.
         if self.window_hidden || self.mini.busy() {
@@ -3173,7 +3189,7 @@ impl eframe::App for App {
             ctx,
             "np-open",
             np_shown,
-            self.look().app.np_open_secs,
+            nowplaying::duration(self),
         )
         .min(1.0);
         let np_transition = (np_shown && np_progress < 1.0) || (!np_shown && np_progress > 0.0);
@@ -3186,13 +3202,16 @@ impl eframe::App for App {
             }
         } else if np_transition || playing {
             let still = !np_transition && !self.np_open && !self.mini.busy() && !widgets::equalizer_shown(ctx) && !shell::browse_moves(self);
-            pace::repaint_after(ctx, pace::playback_gap(self.high_refresh, still));
+            let eco = self.lyrics_ask.id().is_some() && self.studio.prefs.eco;
+            pace::repaint_after(ctx, if eco && !np_transition { Duration::from_millis(66) } else { pace::playback_gap(self.high_refresh, still) });
         } else if self.buffering {
             ctx.request_repaint_after(Duration::from_millis(250));
         }
     }
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        #[cfg(debug_assertions)]
+        if dev_var("YTM_STUDIO_FRAME_LOG").is_some() && ui.ctx().current_pass_index()==0 { eprintln!("studio-frame {} {}",ui.input(|i|i.time),frame.info().cpu_usage.unwrap_or_default()); }
         let ctx = ui.ctx().clone();
         // Linux: links asked for this frame are opened with the session's own environment (see `open`).
         let _links = crate::open::DrainLinks(ctx.clone());
@@ -3236,7 +3255,7 @@ impl eframe::App for App {
         }
         let look = self.look();
         // A spring's overshoot isn't for this: it would say "covered" before it is.
-        let np = theme::anim_bool_timed(&ctx, "np-open", self.np_open && self.current().is_some(), look.app.np_open_secs).min(1.0);
+        let np = theme::anim_bool_timed(&ctx, "np-open", self.np_open && self.current().is_some(), nowplaying::duration(self)).min(1.0);
         // The pages keep their mode while now playing slides over them. Now playing is dark;
         // once it's most of the way up, so are the player bar and what opens over it.
         theme::set_file_theme(&ctx, self.file_theme());
@@ -3320,6 +3339,7 @@ impl eframe::App for App {
             shell::background_clock(self, now);
         } else {
             shell::background(self, ui, screen, now);
+            artwork_wash::discover(self, ui, screen, now);
         }
         // Song menus everywhere (now playing's too) offer Hide or Unhide by it.
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique("hidden-tracks"), Arc::clone(&self.hiding)));
@@ -3636,6 +3656,14 @@ impl eframe::App for App {
         // Back from the mini player.
         self.mini.fade_in(&ctx, now, shell::base_color(self));
 
+        if self.startup_at.is_some() {
+            if self.startup_motion && !self.window_hidden && !self.np_open {
+                let accent = self.accent_color();
+                console::motion::startup(&ctx, &mut self.startup_at, now, accent);
+            } else {
+                self.startup_at = None;
+            }
+        }
         if dev_var("YTM_THEME_TOUR").is_some() {
             self.theme_tour(&ctx, now);
         } else {
@@ -3676,12 +3704,12 @@ impl eframe::App for App {
             self.seek_by_wheel(ctx, &mut raw.events, raw.time.unwrap_or(0.0));
         }
         let viewport_h = raw.screen_rect.map_or(800.0, |r| r.height());
-        self.wheel.smooth = self.smooth_scroll;
+        self.wheel.smooth = self.smooth_scroll && !theme::anim_off();
         if self.wheel.filter(&mut raw.events, raw.time.unwrap_or(0.0), raw.predicted_dt, viewport_h) {
             ctx.request_repaint();
         }
         // After the wheel's glide, whose moves it leaves alone; its own go straight to egui.
-        self.autoscroll.smooth = self.smooth_scroll;
+        self.autoscroll.smooth = self.smooth_scroll && !theme::anim_off();
         if self.autoscroll.filter(&mut raw.events, raw.time, raw.predicted_dt) {
             ctx.request_repaint();
         }
@@ -3929,6 +3957,8 @@ impl App {
         storage.set_string("archive_mode",self.archive_mode.to_string());
         storage.set_string("matrix_power", self.matrix_power.to_string());
         storage.set_string("solid_bands", b(self.solid_bands));
+        storage.set_string("motion_profile", self.motion_profile.key().to_owned());
+        storage.set_string("startup_motion", b(self.startup_motion));
         storage.set_string("motion_amount", self.motion_amount.to_string());
         storage.set_string("flat_bg", b(self.flat_bg));
         if let Some(c) = self.flat_color {
@@ -3989,6 +4019,7 @@ impl App {
         }
         // Lyrics turned off with Up next beside them leave Up next: they stay off too.
         storage.set_string("np_art", b(self.np_tab == NpTab::Art || (self.np_queue_beside && self.np_tab == NpTab::UpNext)));
+        storage.set_string("studio_22", self.studio.save());
         storage.set_string("focus_deck", b(self.focus_deck));
         // Background test runs leave the user's real "last song" alone unless asked, and
         // where long tracks were left.

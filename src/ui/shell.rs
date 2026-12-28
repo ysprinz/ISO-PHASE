@@ -228,7 +228,7 @@ pub fn background_clock(app: &mut App, now: f64) {
     app.layer_time += elapsed * app.bg_speed as f64;
     let b = &app.look().background;
     let animated = matches!(b.mode, BgMode::Kawarp | BgMode::CoverFullbleed) && b.speed > 0.0;
-    if app.anim_bg && animated && app.playing() {
+    if super::console::profile::decorative() && app.anim_bg && animated && app.playing() {
         // `audioSpeedMultiplier`: louder music moves it faster.
         let boost = if app.reactive_bg { 1.0 + app.audio.status.level().min(1.0) * b.audio_speed } else { 1.0 };
         app.bg_time += dt * (b.speed * app.bg_speed) as f64 * boost as f64;
@@ -249,7 +249,7 @@ pub fn browse_moves(app: &App) -> bool {
     }
     // As `background_clock` and `background` move it.
     let b = &look.background;
-    let drifts = app.anim_bg && matches!(b.mode, BgMode::Kawarp | BgMode::CoverFullbleed) && b.speed > 0.0 && app.bg_speed > 0.0;
+    let drifts = super::console::profile::decorative() && app.anim_bg && matches!(b.mode, BgMode::Kawarp | BgMode::CoverFullbleed) && b.speed > 0.0 && app.bg_speed > 0.0;
     drifts || (app.reactive_bg && b.reactive > 0.0)
 }
 
@@ -669,7 +669,7 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
         let (rect, response) = ui.allocate_exact_size(vec2(124.0, 24.0), Sense::hover());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, crate::BRAND));
         let mark = Rect::from_center_size(rect.left_center() + vec2(12.0, 0.0), Vec2::splat(24.0));
-        super::pages::icon_at(ui, crate::appicon::get("signal"), mark);
+        super::pages::icon_at(ui, crate::appicon::get(crate::appicon::SIGNAL_ICON), mark);
         let ink = ui.painter().text(rect.left_center() + vec2(29.0, 0.0), Align2::LEFT_CENTER, crate::BRAND, theme::signature(25.0), c);
         ui.painter().circle_filled(ink.right_center() + vec2(5.0, 7.0), 2.35, accent);
         return rect;
@@ -1493,7 +1493,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             crate::shader::frost(ui.painter(), rect, crate::shader::Frost { look: g, radius: box_r, opacity: 1.0, fade: 0.0 });
         }
         let field = field.on_hover_cursor(egui::CursorIcon::Text);
-        let focus = theme::anim_bool(ui.ctx(), "search-focus", app.search_focused, 0.2);
+        let focus = theme::anim_bool(ui.ctx(), "search-focus", app.search_focused, super::console::motion::HOVER);
         let rest = egui::lerp(box_look.controls.idle_alpha.clamp(0.5, 1.0)..=1.0, focus);
         let suggesting = app.search_focused && suggesting_any(app) && !app.np_open;
         let open = theme::anim_bool(ui.ctx(), "search-open", suggesting, 0.15);
@@ -3932,15 +3932,15 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
     let undo = app.undo.as_ref().map(|u| u.button());
     let folder = app.shown_folder().cloned();
     // With animations off it's there from its first frame, not a frame later.
-    let shown = if theme::anim_off() { 1.0 } else { theme::ease_out(age / theme::secs(0.25) as f32) };
-    let t = shown * (1.0 - ((age - hold) / theme::secs(0.4) as f32).clamp(0.0, 1.0));
+    let shown = if theme::anim_off() { 1.0 } else { super::console::motion::Curve::Enter.at(age / theme::secs(0.16) as f32) };
+    let t = shown * (1.0 - super::console::motion::Curve::Exit.at((age - hold) / theme::secs(0.16) as f32));
     let screen = ctx.content_rect();
     let (mut clicked, mut open) = (false, false);
     egui::Area::new(egui::Id::unique("toast"))
         .order(egui::Order::Tooltip)
         .pivot(Align2::CENTER_BOTTOM)
         // Above the player bar; in the mini player, over the strip's middle.
-        .fixed_pos(Pos2::new(screen.center().x, if screen.height() < 200.0 { screen.center().y + 22.0 } else { screen.bottom() - 104.0 } + 14.0 * (1.0 - t)))
+        .fixed_pos(Pos2::new(screen.center().x, if screen.height() < 200.0 { screen.center().y + 22.0 } else { screen.bottom() - 104.0 } + 8.0 * theme::motion_amount() * (1.0 - t)))
         .show(ctx, |ui| {
             ui.set_opacity(t);
             let glass = app.look().app.glass.toast.filter(|_| crate::shader::glass_ready());
@@ -3997,9 +3997,9 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
         crate::downloads::open_dir(&dir);
     }
     // Frames only while it fades in or out; in between it just waits.
-    if (theme::secs(0.25) as f32..hold).contains(&age) {
+    if (theme::secs(0.16) as f32..hold).contains(&age) {
         ctx.request_repaint_after(std::time::Duration::from_secs_f32(hold - age));
-    } else if age < hold + theme::secs(0.4) as f32 {
+    } else if age < hold + theme::secs(0.16) as f32 {
         ctx.request_repaint();
     }
 }

@@ -310,6 +310,9 @@ fn derive_sync(lines: &[Line]) -> Sync {
 /// Every source that had lyrics for a song, in default priority order.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct LyricsSet {
+    /// A positive provider match, never inferred from an empty response.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub instrumental: bool,
     #[serde(deserialize_with = "known_sources")]
     pub sources: Vec<Lyrics>,
     /// A source failed to answer (offline, timed out, refused), so a later look may find
@@ -367,8 +370,13 @@ pub fn available(order: &[(Provider, bool)], set: &LyricsSet) -> Vec<Provider> {
 /// The source a song's lyrics come from: its pick when that has lyrics, else the first
 /// in the listener's order that does (`orderByPin`, then fall through on failure).
 pub fn choose(order: &[(Provider, bool)], pins: &HashMap<String, Provider>, video_id: &str, set: &LyricsSet) -> Option<Provider> {
-    let available = available(order, set);
-    pins.get(video_id).filter(|p| available.contains(p)).copied().or_else(|| available.first().copied())
+    // The panel asks every frame. Stop at the first usable source and avoid
+    // allocating the full provider menu on the rendering path.
+    let extra = [Provider::LocalSynced, Provider::LocalPlain, Provider::MusixmatchSaved];
+    let enabled = |p: Provider| extra.contains(&p) || order.contains(&(p, true));
+    pins.get(video_id).copied().filter(|p| enabled(*p) && set.get(*p).is_some_and(usable))
+        .or_else(|| order.iter().filter_map(|(p, on)| on.then_some(*p)).chain(extra)
+            .find(|p| set.get(*p).is_some_and(usable)))
 }
 
 /// Parse a user-supplied local `.lrc` or plain-text lyrics file.
@@ -632,11 +640,12 @@ impl Client {
                 log::info!("NetEase lyrics: {err:#}");
             }
         }
+        let mut instrumental = false;
         // The stream asks LRCLib by YouTube's own title, which misses "Song (Official
         // Video)" and "Artist - Song"; and when the stream fails, LRCLib still answers.
         if !sources.iter().any(|l| matches!(l.provider, Provider::LrclibSynced | Provider::LrclibPlain)) {
             match self.fetch_lrclib(q).await {
-                Ok(s) => sources.extend(s),
+                Ok((s, flag)) => { instrumental = flag; sources.extend(s); },
                 Err(e) => {
                     all_ok = false;
                     log::info!("lrclib: {e:#}");
@@ -653,7 +662,7 @@ impl Client {
             }
         }
         sources.sort_by_key(|l| Provider::ALL.iter().position(|p| *p == l.provider));
-        let set = LyricsSet { sources, incomplete: !all_ok };
+        let set = LyricsSet { instrumental: instrumental && sources.is_empty(), sources, incomplete: !all_ok };
         if crate::lyrics_cache::cacheable(all_ok, q.duration) {
             let (disk, id, keep) = (self.disk.clone(), q.video_id.to_owned(), set.clone());
             tokio::task::spawn_blocking(move || disk.store(&id, netease_on, &keep, crate::unix_secs()));
@@ -675,6 +684,15 @@ impl Client {
             recent.pop_front();
         }
         recent.push_back((video_id.to_owned(), netease_on, set.clone()));
+    }
+
+    pub fn cached_only(&self, id: &str) -> Option<LyricsSet> {
+        self.load_custom(id).or_else(|| self.disk.load(id, netease_enabled(), crate::unix_secs()))
+    }
+
+    pub fn retry_missing(&self, id: &str) {
+        self.invalidate_recent(id);
+        self.disk.forget_miss(id, netease_enabled());
     }
 
     pub fn invalidate_recent(&self, video_id: &str) {
@@ -767,7 +785,7 @@ impl Client {
         sources.sort_by_key(|l| Provider::ALL.iter().position(|p| *p == l.provider));
         let mut seen = std::collections::HashSet::new();
         sources.retain(|l| seen.insert(l.provider));
-        Ok(LyricsSet { sources, incomplete: false })
+        Ok(LyricsSet { sources, incomplete: false, instrumental: false })
     }
 
     /// The stream's lyrics, and whether it was a clean answer (see `stream_clean`): from the
@@ -937,12 +955,14 @@ impl Client {
 
     /// LRCLib's best match by bare title and first artist: within 3 s of the song's length
     /// (names alone could be a cover's), synced lyrics over plain, then the closest.
-    async fn fetch_lrclib(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {
+    async fn fetch_lrclib(&self, q: &Query<'_>) -> anyhow::Result<(Vec<Lyrics>, bool)> {
         if q.bare_song.is_empty() || q.main_artist.is_empty() || q.duration.is_none_or(|d| d == 0) {
-            return Ok(vec![]);
+            return Ok((vec![], false));
         }
         let hits = self.search_lrclib(q.bare_song, q.main_artist, None).await?;
-        Ok(from_lrclib(&hits, q.duration.unwrap_or(0) as i32 * 1000))
+        let seconds = q.duration.unwrap_or(0);
+        let flag = instrumental_match(&hits, q.bare_song, q.main_artist, seconds);
+        Ok((from_lrclib(&hits, seconds as i32 * 1000), flag))
     }
 
     async fn search_lrclib(&self, title: &str, artist: &str, album: Option<&str>) -> anyhow::Result<Vec<Value>> {
@@ -953,17 +973,25 @@ impl Client {
         if let Some(a) = album.filter(|a| !a.is_empty()) {
             params.push(("album_name", a));
         }
-        Ok(self.http
+        // Automatic and manual searches share the provider's cooldown. A cancelled
+        // session releases the guard immediately, including during a slow read.
+        static AFTER: tokio::sync::Mutex<Option<std::time::Instant>> = tokio::sync::Mutex::const_new(None);
+        let mut after = AFTER.lock().await;
+        anyhow::ensure!(!after.is_some_and(|until| until > std::time::Instant::now()), "LRCLIB retry deferred");
+        let response = self.http
             .get(LRCLIB_SEARCH)
             .query(&params)
             // LRCLib asks clients to say who they are.
             .header(reqwest::header::USER_AGENT, concat!("SIGNAL/", env!("CARGO_PKG_VERSION"), " (https://github.com/ysprinz/SIGNAL)"))
             .timeout(Duration::from_secs(10))
             .send()
-            .await?
-            .error_for_status()?
-            .json()
-            .await?)
+            .await?;
+        if !response.status().is_success() {
+            let wait = crate::stream::asked_for(response.headers())
+                .or_else(|| (response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS).then_some(Duration::from_secs(60)));
+            *after = wait.and_then(|d| std::time::Instant::now().checked_add(d));
+        }
+        Ok(response.error_for_status()?.json().await?)
     }
 
     /// A valid JWT, from cache or by running the Turnstile challenge.
@@ -1511,6 +1539,13 @@ fn netease_lyrics(value: &Value, song_ms: i32) -> Vec<Lyrics> {
 }
 
 /// The best of LRCLib's search hits for a song `dur_ms` long.
+fn instrumental_match(hits: &[Value], title: &str, artist: &str, seconds: u32) -> bool {
+    hits.iter().any(|h| h["instrumental"] == true
+        && h["trackName"].as_str().is_some_and(|t| t.eq_ignore_ascii_case(title))
+        && h["artistName"].as_str().is_some_and(|a| a.eq_ignore_ascii_case(artist))
+        && h["duration"].as_f64().is_some_and(|d| (d - seconds as f64).abs() <= 2.0))
+}
+
 fn from_lrclib(hits: &[Value], dur_ms: i32) -> Vec<Lyrics> {
     let off = |h: &Value| h["duration"].as_f64().map_or(i32::MAX, |d| ((d * 1000.0) as i32 - dur_ms).abs());
     let text = |h: &Value, k: &str| h[k].as_str().filter(|t| !t.trim().is_empty()).map(str::to_owned);
@@ -2575,11 +2610,11 @@ mod incomplete_tests {
         let client = Client::new(reqwest::Client::new(), &dir);
         let sources = vec![Lyrics::new(Provider::YoutubePlain, parse_plain("a line"), None, vec![]).unwrap()];
         let kept = |id: &str| client.recent.lock().unwrap().iter().any(|(k, _, _)| k == id);
-        client.remember("partial", false, &LyricsSet { sources: sources.clone(), incomplete: true });
+        client.remember("partial", false, &LyricsSet { sources: sources.clone(), incomplete: true, instrumental: false });
         assert!(!kept("partial"), "a source failed: the next play looks again");
         client.remember("none", false, &LyricsSet::default());
         assert!(!kept("none"));
-        client.remember("whole", false, &LyricsSet { sources, incomplete: false });
+        client.remember("whole", false, &LyricsSet { sources, incomplete: false, instrumental: false });
         assert!(kept("whole"));
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -3649,7 +3684,7 @@ Two");
         let order: Vec<(Provider, bool)> = Provider::ALL.iter().map(|p| (*p, true)).collect();
         let synced = from_local_file("[00:01.00]Synced", 5000).unwrap();
         let plain = from_local_file("Plain", 0).unwrap();
-        let set = LyricsSet { sources: vec![synced, plain], incomplete: false };
+        let set = LyricsSet { sources: vec![synced, plain], incomplete: false, instrumental: false };
 
         assert_eq!(available(&order, &set), vec![Provider::LocalSynced, Provider::LocalPlain]);
         let empty_pins = HashMap::new();
@@ -3657,5 +3692,18 @@ Two");
 
         let pins = HashMap::from([("v1".to_owned(), Provider::LocalPlain)]);
         assert_eq!(choose(&order, &pins, "v1", &set), Some(Provider::LocalPlain));
+    }
+}
+
+#[cfg(test)]
+mod studio_provider_tests {
+    use super::*;
+    #[test]
+    fn instrumental_requires_a_matching_provider_record() {
+        let hits=[serde_json::json!({"instrumental":true,"trackName":"Test","artistName":"Artist","duration":196})];
+        assert!(instrumental_match(&hits,"test","artist",195));
+        assert!(!instrumental_match(&hits,"test","artist",199));
+        assert!(!instrumental_match(&hits,"test","other",196));
+        assert!(!instrumental_match(&[],"test","artist",196));
     }
 }

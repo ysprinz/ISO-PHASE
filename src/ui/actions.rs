@@ -1056,7 +1056,7 @@ impl App {
             return;
         }
         // Not on for a song without lyrics: now playing shows its artwork instead.
-        if self.np_open && self.np_tab == NpTab::Lyrics && !self.no_lyrics() {
+        if self.np_open && self.np_tab == NpTab::Lyrics {
             // Up next stays when it's beside them.
             self.np_tab = if self.queue_shown() { NpTab::UpNext } else { NpTab::Art };
         } else {

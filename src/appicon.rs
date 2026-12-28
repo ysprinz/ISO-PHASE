@@ -29,6 +29,7 @@ macro_rules! variant {
 }
 
 pub const CLASSIC: &str = "classic";
+pub const SIGNAL_ICON: &str = "signal";
 
 pub static ALL: &[Variant] = &[
     Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: include_bytes!("../assets/icon/icon.ico"), badge: include_bytes!("../site/badge/classic.png") },
@@ -60,7 +61,7 @@ impl Variant {
     }
 
     pub fn badge_url(&self) -> String {
-        if self.id == "signal" {
+        if self.id == SIGNAL_ICON {
             return "https://raw.githubusercontent.com/ysprinz/SIGNAL/main/site/badge/signal.png?v=1".to_owned();
         }
         format!("{BADGE_BASE}{}.png?v={BADGE_VERSION}", self.id)
@@ -183,7 +184,7 @@ fn ico_entries(ico: &'static [u8]) -> Vec<(u32, &'static [u8])> {
 
 pub fn load(data_dir: &Path) -> &'static str {
     let id = std::fs::read_to_string(data_dir.join("app_icon")).unwrap_or_default();
-    if id.trim().is_empty() && crate::signal_live() { return "signal"; }
+    if id.trim().is_empty() && crate::signal_live() { return SIGNAL_ICON; }
     get(id.trim()).id
 }
 

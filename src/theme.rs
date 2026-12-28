@@ -852,7 +852,8 @@ pub fn ease_in_out(t: f32) -> f32 {
 
 /// Every UI transition runs at this fraction of the time it's written with, at the
 /// listener's usual animation speed: how snappy the app feels. (Lyrics keep their own timing.)
-const SPEED: f32 = 0.65;
+pub(crate) const BASE_SPEED: f32 = 0.65;
+const SPEED: f32 = BASE_SPEED;
 
 /// Settings › Appearance › Animation speed, as a multiple of the theme's own (f32 bits).
 static ANIM_SPEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3f80_0000);

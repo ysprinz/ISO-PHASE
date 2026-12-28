@@ -174,7 +174,7 @@ impl App {
     }
 
     /// The lyrics shown for the current song: the song's pick, then the listener's order.
-    fn lyric_choice(&self) -> Option<&Lyrics> {
+    pub(super) fn lyric_choice(&self) -> Option<&Lyrics> {
         let (id, set) = self.lyrics.as_ref()?;
         self.lyric_prefs
             .choose(id, set)
@@ -205,6 +205,7 @@ impl App {
         };
         let generation = self.lyrics_extras_gen + 1;
         let req = send.then(|| Req::LyricsExtras {
+            session: self.lyrics_ask.ticket(),
             video_id: id.clone(),
             source: l.provider.key().to_owned(),
             lines: l.lines.iter().map(|x| if x.instrumental { String::new() } else { x.text.clone() }).collect(),
@@ -1313,67 +1314,68 @@ impl App {
     /// song again keeps what it has, loaded or on its way; an empty answer (no lyrics, or
     /// a lookup that failed offline) is asked for again.
     pub(super) fn want_lyrics(&mut self, playing: Track) {
-        use super::lyrics_ask::Held;
-        self.lyric_view.reset();
-        let held = match &self.lyrics {
-            Some((id, set)) if *id == playing.id => {
-                if set.sources.is_empty() { Held::Empty } else { Held::Lyrics }
-            }
-            _ => Held::Nothing,
-        };
-        if self.lyrics_ask.want(playing, held, std::time::Instant::now()) {
+        if self.lyrics_ask.id() != Some(&playing.id) { self.stop_studio(); }
+        if self.lyrics.as_ref().is_some_and(|(id,_)| *id != playing.id) {
             self.lyrics = None;
             self.lyrics_custom = false;
-            self.lyrics_extras = None;
-            self.extras_asked = None;
         }
     }
 
-    /// Lyrics are on screen: now playing on them (or on a video, with its line), or the
-    /// mini player in its lyrics mode. The mini player is the window itself, so neither
-    /// shows while it's minimized or in the tray.
+    fn stop_studio(&mut self) {
+        if self.lyrics_ask.id().is_none() { return; }
+        log::debug!("studio: session closed");
+        self.lyrics_ask.stop();
+        self.studio.reset();
+        self.lyric_view.reset();
+        self.lyrics_extras = None;
+        self.extras_asked = None;
+        self.lyrics_extras_gen += 1;
+        if matches!(self.dialog, Some(super::Dialog::ManualLyrics(_))) { self.dialog = None; }
+    }
+
     pub(super) fn lyrics_on_screen(&self) -> bool {
-        if self.window_hidden || self.current().is_none() {
-            return false;
-        }
-        if self.mini.busy() {
-            self.mini.lyrics_on()
-        } else {
-            self.np_open && (self.np_tab == super::NpTab::Lyrics || self.shown_video().is_some())
-        }
+        self.np_open && self.np_tab == super::NpTab::Lyrics && !self.window_hidden
+            && !self.mini.busy() && self.shown_video().is_none() && self.current().is_some()
     }
 
-    /// Every frame: ask for the playing song's lyrics once they're due (see `lyrics_ask`).
-    pub(super) fn ask_lyrics(&mut self, ctx: &egui::Context) {
-        let now = std::time::Instant::now();
-        let playing = self.playing() && !self.buffering;
-        // Stalled midway (the download fell behind): not heard, and looked at again soon.
-        let heard = self.lyrics_ask.moving(playing, self.audio.status.position(), now);
-        if playing && !heard && self.lyrics_ask.waiting() {
-            ctx.request_repaint_after(super::lyrics_ask::STALLED);
-        }
-        let seen = super::lyrics_ask::Seen { on_screen: self.lyrics_on_screen(), hidden: self.window_hidden, playing: heard };
-        match self.lyrics_ask.poll(now, seen) {
-            super::lyrics_ask::Due::Now(track) => {
-                log::debug!("lyrics: asking for {} (on screen: {}, playing: {})", track.id, seen.on_screen, seen.playing);
-                let edit = self.lyric_edits.of(&track.id);
-                self.backend.request(Req::Lyrics { track, edit });
-            }
-            super::lyrics_ask::Due::After(wait) => ctx.request_repaint_after(wait),
-            super::lyrics_ask::Due::Wait => {}
-        }
-    }
-
-    /// Ask for `track`'s lyrics now, outside the usual wait (Settings, as a source is
-    /// switched on): it isn't asked for a second time when it's due or wanted again.
-    pub(super) fn ask_lyrics_now(&mut self, track: Track) {
-        // Nobody has any for a song that's only on a phone.
-        if !super::integrations::can_be_named(&track) {
+    pub(super) fn ask_lyrics(&mut self, _ctx: &egui::Context) {
+        if !self.lyrics_on_screen() || self.playing_id().is_none() {
+            self.stop_studio();
             return;
         }
-        self.lyrics_ask.asked_elsewhere(&track.id, std::time::Instant::now());
-        let edit = self.lyric_edits.of(&track.id);
-        self.backend.request(Req::Lyrics { track, edit });
+        if self.lyrics_ask.id() != self.playing_id() {
+            self.stop_studio();
+            if let Some(track) = self.playing_track().cloned() {
+                self.lyrics_ask.start(&track.id);
+                if self.lyrics.as_ref().is_none_or(|(id,_)| *id != track.id) {
+                    self.start_lookup(track, false);
+                }
+            }
+        }
+    }
+
+    pub(super) fn ask_lyrics_now(&mut self, track: Track) {
+        if !self.lyrics_on_screen() {
+            self.lyrics = None;
+            return;
+        }
+        self.lyrics_ask.start(&track.id);
+        self.start_lookup(track, true);
+    }
+
+    fn start_lookup(&mut self, track: Track, retry: bool) {
+        self.studio.reset();
+        self.lyrics = None;
+        self.lyrics_custom = false;
+        self.lyrics_extras = None;
+        self.extras_asked = None;
+        self.lyrics_extras_gen += 1;
+        if !super::integrations::can_be_named(&track) {
+            self.lyrics = Some((track.id, Default::default()));
+            return;
+        }
+        let edit = self.lyric_edits.begin(&track.id);
+        self.backend.request(Req::Lyrics { track, edit, retry, session: self.lyrics_ask.ticket() });
     }
 
     /// Keep the queue topped up so autoplay never stalls at the end; a playlist still
@@ -1942,6 +1944,7 @@ impl App {
         if self.is_live() {
             return;
         }
+        self.studio.seek();
         self.seek_wheel_seeked(at.as_secs_f32());
         if self.ask_phone(crate::aerilink::Cmd::Seek(at)) {
             return;

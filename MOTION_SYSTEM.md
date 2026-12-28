@@ -1,17 +1,48 @@
-# Interaction and motion
+# SIGNAL Motion — Precision in Motion
 
-[Motion constants and spring integration](src/ui/console/motion.rs) use nominal seconds. The spring uses the closed-form critically damped solution with velocity retained when retargeting. The 6.64 coefficient puts the response near 99% at the stated duration. Stable frame time is capped at 50 ms. Resting controls stop requesting redraws.
+Open **Settings → Appearance → Motion → Animation profile**. The profile applies immediately and persists with the local settings. The startup wordmark has its own switch.
 
-| Interaction | Nominal time | Behavior |
-| --- | ---: | --- |
-| Press | 90 ms | Inset the painted face within a fixed target |
-| Hover | 140 ms | Raise icon contrast and reveal hover background |
-| State | 180 ms | Morph the play glyph, fill a favorite, rotate the dial or move the tuner |
-| Layout | 240 ms | Settle navigation, density, command palette and queue rows |
-| Page | 260 ms | Fade and lift the page once |
-| Queue | 300 ms | Slide the drawer |
-| Expanded player | 400 ms | Interpolate the sleeve with the existing sheet clock |
+| Profile | Behavior |
+| --- | --- |
+| Fluid | Default. Includes page movement, sleeve travel, lyric glow, loading pulse and optional audio meters. |
+| Minimal | Retains shorter control feedback and follow scrolling. Skips entrances, decorative rotation, lyric glow, animated placeholders and spectrum work. |
+| Reduced | Switches state immediately, disables movement and disables wheel smoothing. Playback and manual seeking continue to use the audio clock. |
 
-The existing theme speed and intensity remain active. Animation Off and zero motion suppress the new positional springs. The existing cover fade waits briefly for artwork and handles rapid changes. A hovered, truncated title moves once after 850 ms and stops at the end. Playback time comes directly from the player clock. The seek line does not start a new tween for every position sample. The volume number follows input immediately while the pointer settles.
+Animation speed Off and zero motion amount override the profile. Linux checks GTK 3 and 4 configuration, KDE's animation duration factor and GNOME's enable-animations setting on a background thread at launch. A desktop request for reduced motion overrides the saved choice. A change to a system setting is read on the next launch. An unavailable preference leaves the local choice in effect.
 
-Scrolling keeps egui’s wheel smoothing, trackpad impulses, native scrollbar dragging and page-specific IDs. Page Up and Page Down request a native scroll with a line of overlap when the workspace has no competing focus. Queue and lyrics retain separate viewports. Queue animation moves painted shapes without changing row metrics. The shelf cascade stops staggering after five steps. Cover slots retain their size while art loads. The spectrum reads the audio meter and is disabled when the window is hidden or the playback view is inactive.
+## Timing
+
+[Motion primitives](src/ui/console/motion.rs) supply nominal seconds. The theme's existing speed and fade multipliers still affect egui widgets. The preset springs use time to 99% settlement and a closed-form critically damped response. They keep velocity across reversals and cap integration steps at 50 ms. Snappy drives the dial, Precision drives the needle, and Fluid moves the rail marker. Resting springs stop requesting frames.
+
+| Interaction | Nominal duration |
+| --- | ---: |
+| Immediate menu highlight | 60 ms |
+| Press | 80 ms |
+| Hover and focus | 120 ms |
+| Icon and seek preview | 140 ms |
+| Toggle, menu and notification | 160 ms |
+| Small layout change, metadata and sleeve dissolve | 180 ms |
+| Page | 200 ms |
+| Drawer | 240 ms |
+| Shared sleeve and Discover background | 300 ms |
+| Studio sheet | 320 ms |
+| Optional startup | 400 ms |
+
+The cubic Bézier presets use Standard (0.2, 0, 0, 1), Enter (0.16, 1, 0.3, 1), Exit (0.4, 0, 1, 1) and Emphasized (0.22, 1, 0.36, 1). The implementation solves for the time coordinate before sampling the output. It is used on short surface transitions. The initial wordmark is a paint layer with no hit target. Clicking, scrolling or pressing a key dismisses it.
+
+## Rendering and input
+
+SIGNAL uses Rust, eframe and egui. The Linux launcher selects Mesa software rendering by default for compatibility. Set `SIGNAL_GPU=1` to use the system's graphics selection. The player is an immediate-mode application. Each requested frame visits the visible interface. Its cost depends on the number of visible rows and glyphs, texture uploads and the graphics driver.
+
+- A single native scroll area owns each page. Page-specific identities preserve offsets. Native wheel input, existing optional smoothing and dragging share the same event path.
+- Discover decodes and lightly softens one cover on a worker. A replacement receiver prevents late artwork after a skip. A single textured mesh fades the sleeve into the page. The fallback is a random feed cover when the queue has no usable thumbnail.
+- The daily selection and dock share a bounded cover stack. Image completion wakes the UI. A deadline permits a placeholder if the next image never arrives. Stable covers skip alpha-vector calculation.
+- The dock keeps three fixed modules. Button feedback changes the painted face. The seek bar draws its LED gaps in one mesh. Pointer input sets the seek preview and volume immediately. The audio engine remains authoritative.
+- The sleeve moves from the dock into the sheet and between listening modes. A mode change during flight starts at the currently displayed position. Resizing retargets the destination without restarting the animation.
+- Studio owns a cancellable provider session. A line boundary changes the highlighted index. Visible lines and a small overscan region receive layout. Glow uses cached masks with animated opacity. Following stops on manual input and resumes with Live lyrics. Instrumental and untimed material use the provider's actual capabilities.
+- Queue rows use stable hit rectangles and painted offsets. The active track and row grip remain interactive. Popups retain egui focus handling. Toast timing is independent of the command that triggered it.
+- Real meters use the existing audio analysis service. Offscreen, paused, minimized, compact Studio and low-motion states suppress analysis. The matrix loading pattern is decorative.
+
+## References and attribution
+
+[Motion](https://motion.dev/docs/react-transitions) informed the separation between springs and time-based transitions. [MDN](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) illustrates the shared-element concept. [Cubic Bézier](https://cubic-bezier.com/) describes the timing controls. The React component collections and browser animation tools target other runtimes. No third-party animation code, artwork, fonts, assets or runtime dependencies were added. Existing licenses and upstream attribution are in [NOTICE.md](NOTICE.md). See [validation](TESTING.md) for measurements and limits.

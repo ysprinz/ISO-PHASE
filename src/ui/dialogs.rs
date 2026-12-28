@@ -632,6 +632,7 @@ impl App {
             let album = (!album.is_empty()).then(|| album.to_owned());
             let duration = crate::lyrics::parse_duration_input(&d.duration);
             self.backend.request(Req::ManualLyricsSearch {
+                session: self.lyrics_ask.ticket(),
                 video_id: d.video_id.clone(),
                 title: d.title.trim().to_owned(),
                 artist: d.artist.trim().to_owned(),

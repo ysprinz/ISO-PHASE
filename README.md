@@ -1,10 +1,12 @@
 <img src="assets/icon/signal.png" width="116" alt="SIGNAL logo">
 
-# SIGNAL v2.1 — Refined Frequency
+# SIGNAL v2.2 — Precision in Motion
 
-A native desktop music player for Linux. Tune Discover by mood, inspect the queue, switch between Studio, Immersive and timed lyrics, or use the floating mini player.
+A native desktop music player for Linux. Tune Discover by mood, inspect the queue, switch between Artwork, Immersive and Studio, or use the floating mini player.
 
 **Based on [Aeri](https://github.com/grapedjuice/aeri).** Credit to the original developers and contributors. SIGNAL redesigns the interface around Aeri’s playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
+
+Studio contains synchronized lyrics. Select Fluid, Minimal or Reduced in **Settings → Appearance → Motion**. The changes on this branch are available from source. The downloadable 2.1 build predates them.
 
 ## [Download SIGNAL 2.1 for Linux](https://github.com/ysprinz/SIGNAL/releases/tag/v2.1.0)
 
@@ -48,7 +50,7 @@ sudo apt install build-essential pkg-config perl libasound2-dev libgtk-3-dev lib
 From this directory run
 
 ```sh
-export YTM_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/signal-2.1"
+export YTM_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/signal-2.2"
 cargo build --locked
 ./target/debug/ytm-rs
 cargo test --locked

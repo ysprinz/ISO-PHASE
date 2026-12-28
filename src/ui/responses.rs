@@ -562,7 +562,7 @@ impl App {
                 });
             }
             Resp::Lyrics { video_id, lyrics, custom, edit } => {
-                self.lyrics_ask.got(&video_id);
+                if self.lyrics_ask.id() != Some(&video_id) { return; }
                 // A look already on its way when custom lyrics were saved or reset comes
                 // back from before: it must not replace what the user picked or reset.
                 if self.playing_id() == Some(video_id.as_str()) && self.lyric_edits.current(&video_id, edit) {
@@ -577,6 +577,7 @@ impl App {
                         available.iter().map(|p| p.key()).collect::<Vec<_>>().join(", "),
                         missing.join(", ")
                     );
+                    self.studio.reset();
                     self.lyrics = Some((video_id, lyrics));
                     self.lyrics_custom = custom;
                 }
@@ -607,17 +608,6 @@ impl App {
                     self.lyric_view.reset();
                 }
                 self.toast(crate::tr!("toast-lyrics-saved"));
-            }
-            Resp::UnisonCredit { video_id, credits } => {
-                if let Some((id, set)) = &mut self.lyrics
-                    && *id == video_id
-                {
-                    for (provider, credit) in credits {
-                        if let Some(l) = set.sources.iter_mut().find(|l| l.provider == provider && l.unison.as_ref().is_some_and(|c| c.submitter.is_none())) {
-                            l.unison = Some(credit);
-                        }
-                    }
-                }
             }
             Resp::CommentsPage { token, page } => super::comments::on_page(&token, page),
             Resp::Related { generation, epoch, shelves } => {
