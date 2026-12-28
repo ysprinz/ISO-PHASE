@@ -80,6 +80,7 @@ impl Chroma {
 pub(super) fn paint(ui: &Ui, r: Rect, k: f32, colors: Palette) {
     let radius = egui::lerp(HEIGHT / 2.0..=16., k).min(r.height() / 2.);
     let [a, b, accent] = colors;
+    super::widgets::soft_shadow(ui, r, radius, 22., 0.48);
     // A strip across both semicircles and the flat middle. No offscreen blur.
     let mut mesh = egui::Mesh::default();
     for i in 0..=40 {
@@ -99,6 +100,7 @@ pub(super) fn paint(ui: &Ui, r: Rect, k: f32, colors: Palette) {
         } else {
             theme::lerp_color(b, Color32::from_gray(13), (f - 0.51) / 0.55)
         };
+        let color = theme::with_alpha(color, 0.94);
         mesh.colored_vertex(pos2(r.left() + x, r.top() + inset), color);
         mesh.colored_vertex(pos2(r.left() + x, r.bottom() - inset), color);
         if i > 0 {
@@ -111,7 +113,7 @@ pub(super) fn paint(ui: &Ui, r: Rect, k: f32, colors: Palette) {
     ui.painter().rect_stroke(
         r,
         radius,
-        Stroke::new(1., theme::with_alpha(accent, 0.26)),
+        Stroke::new(1., theme::with_alpha(accent, 0.13)),
         egui::StrokeKind::Inside,
     );
 }

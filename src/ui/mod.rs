@@ -3549,7 +3549,9 @@ impl eframe::App for App {
                 .show(ui, |ui| {
                     let glass = crate::shader::glass_ready() && !light;
                     let under_top = glass && app_style.glass.top_bar.is_some();
-                    let under_bar = glass && app_style.glass.bar.is_some() && floating_slot.is_some();
+                    // Let the scroll area continue behind the floating transport.
+                    // The bottom inset still leaves the last row fully reachable.
+                    let under_bar = floating_slot.is_some();
                     // The page is one place in either arrangement, so where it's scrolled to (and
                     // the rest of what it remembers) stays when a theme switches between them.
                     let page_id = egui::Id::unique("main-page");
@@ -3572,6 +3574,9 @@ impl eframe::App for App {
                     // spreads into the margin there, as it does without the glass.
                     page_ui.set_clip_rect(page_rect.with_min_x(ui.clip_rect().left()));
                     pages::page(self, &mut page_ui, now);
+                    if under_bar {
+                        console::chroma_fade(&page_ui, page_rect, self.bar_height());
+                    }
                     if under_top {
                         // Dragging the window still works over what's scrolled up there.
                         titlebar::drag_area_over_search(ui, egui::Rect::from_min_size(screen.min, egui::vec2(screen.width(), titlebar::HEIGHT)), "main-over");

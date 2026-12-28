@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -91,6 +92,12 @@ def place_window(child):
 
 
 def main():
+    command = ["/bin/sh", str(ROOT / "linux/render.sh"), str(APP), *sys.argv[1:]]
+    if sys.argv[1:2] in (["--help"], ["-h"]):
+        os.execv(command[0], command)
+    if sys.argv[1:] == ["--update"]:
+        print(f"Live checkout: git -C {shlex.quote(str(ROOT))} pull --ff-only")
+        return
     os.umask(0o077)
     CACHE.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
@@ -98,7 +105,6 @@ def main():
         install(revision())
         return
     env = dict(os.environ, SIGNAL_FREQUENCY="1", YTM_DATA_DIR=str(DATA))
-    command = ["/bin/sh", str(ROOT / "linux/render.sh"), str(APP)]
     lock = (CACHE / "watch.lock").open("a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

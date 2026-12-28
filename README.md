@@ -49,7 +49,7 @@ The launcher and desktop entry are installed for the current user. The log is un
 Close ISO PHASE before switching renderers. Both Linux launchers support a one-time override:
 
 ```sh
-ISO_PHASE_GPU=nvidia iso-phase
+iso-phase --nvidia
 ```
 
 To use the discrete GPU from the desktop icon too, save the preference:
@@ -59,7 +59,7 @@ mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/iso-phase"
 printf '%s\n' nvidia > "${XDG_CONFIG_HOME:-$HOME/.config}/iso-phase/renderer"
 ```
 
-Check `nvidia-smi` for `iso-phase` or `ytm-rs`. Offloading can increase battery use. The launcher selects NVIDIA EGL on Wayland and PRIME/GLX on X11. Missing device nodes or an absent NVIDIA EGL manifest trigger software fallback. If the driver starts but the window is black, close it and run `ISO_PHASE_GPU=software iso-phase`. Replace `nvidia` with `software` in the preference command to make that permanent. Use `system` to inherit the desktop renderer. The environment overrides the file. Raw Cargo binaries skip the launchers.
+Check `nvidia-smi` for `iso-phase` or `ytm-rs`. Offloading can increase battery use. The launcher selects NVIDIA EGL on Wayland and PRIME/GLX on X11. Missing device nodes or an absent NVIDIA EGL manifest trigger software fallback. If the driver starts but the window is black, close it and run `iso-phase --software`. Replace `nvidia` with `software` in the preference command to make that permanent. Use `system` to inherit the desktop renderer. Use `iso-phase --help` for all shortcuts. A launcher flag overrides `ISO_PHASE_GPU`, which overrides the file. Raw Cargo binaries skip the launchers.
 
 ## Local development
 
@@ -86,7 +86,7 @@ The internal executable name remains `ytm-rs`. For a blank window on a hybrid gr
 
 ## Controls
 
-- **Ctrl K** opens commands.
+- **Ctrl K** opens commands. Type `CHROMA`, `Adaptive` or `Horizon` to switch player layouts. Type `Studio` to toggle lyrics during playback.
 - Select a mood with the pointer or use the arrow keys, Home or End on the focused tuner. Drag and release to snap to a mood.
 - Click the artwork or track information to toggle Now Playing. Focus the seek bar and press Left or Right to seek five seconds.
 - Drag or scroll on the dial, use Up and Down while focused, or click its center to toggle mute. The More menu also offers a volume slider.

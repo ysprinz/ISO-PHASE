@@ -43,6 +43,7 @@ fn id() -> egui::Id {
 enum Command {
     Go(Page),
     NowPlaying,
+    Layout(super::console::horizon::Mode),
     /// A Settings category, or a section of it by its title.
     Setting(SettingsTab, &'static str),
     Open(Target),
@@ -294,6 +295,11 @@ fn entries(app: &App) -> Vec<Entry> {
     if song {
         add(Group::Pages, Command::NowPlaying, crate::tr!("ui-now-playing"), "N", icon::MUSIC);
     }
+    use super::console::horizon::Mode;
+    for (mode, name) in [(Mode::Compact, "CHROMA"), (Mode::Adaptive, "CHROMA ↔ Horizon"), (Mode::Expanded, "Horizon")] {
+        let label = format!("{name} · {}", mode.label());
+        add(Group::Actions, Command::Layout(mode), &label, "", icon::MUSIC);
+    }
     for (name, tab) in sections() {
         add(Group::Settings, Command::Setting(tab, name), name, if name == tab.label() { "" } else { tab.label() }, icon::SETTINGS);
     }
@@ -311,7 +317,7 @@ fn entries(app: &App) -> Vec<Entry> {
         add(Group::Actions, act(Act::Prev), crate::tr!("player-previous-song"), "Ctrl + ←", icon::SKIP_BACK);
         add(Group::Actions, act(Act::Shuffle), if app.queue.shuffled() { crate::tr!("player-shuffle-off") } else { crate::tr!("player-shuffle-on") }, "", icon::SHUFFLE);
         add(Group::Actions, act(Act::Like), if app.heard_liked() { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, "+", icon::HEART);
-        add(Group::Actions, act(Act::Lyrics), crate::tr!("settings-lyrics-and-now-playing"), "L", icon::MIC_VOCAL);
+        add(Group::Actions, act(Act::Lyrics), &format!("{} · {}", crate::tr!("signal-studio"), crate::tr!("signal-lyrics")), "L", icon::MIC_VOCAL);
         let (label, glyph) = if app.fullscreen { (crate::tr!("player-exit-full-screen"), icon::SHRINK) } else { (crate::tr!("player-full-screen"), icon::EXPAND) };
         add(Group::Actions, act(Act::FullScreen), label, "F", glyph);
         // What's heard, as the player bar's song menu has it: a song version standing in
@@ -752,6 +758,12 @@ fn run_command(app: &mut App, ctx: &egui::Context, cmd: Command) {
     match cmd {
         Command::Go(page) => app.actions.push(Action::Go(page)),
         Command::NowPlaying => app.actions.push(Action::OpenNowPlaying(true)),
+        Command::Layout(mode) => {
+            app.horizon.mode = mode;
+            app.horizon.pinned = false;
+            app.horizon.extended = false;
+            app.horizon.dismiss();
+        }
         Command::Setting(tab, name) => {
             // Going there clears Settings' search, so this comes after.
             app.go(Page::Settings);

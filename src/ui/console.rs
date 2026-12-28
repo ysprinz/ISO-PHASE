@@ -8,6 +8,25 @@ use super::{Action, App, LibTab, Page, widgets};
 use crate::theme::{self, icon};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
+/// Feather the bottom of the page without a full-window blur pass.
+pub(super) fn chroma_fade(ui: &Ui, page: Rect, height: f32) {
+    let mut mesh = egui::Mesh::default();
+    let h = (height * 1.55).min(page.height());
+    for i in 0..=8 {
+        let t = i as f32 / 8.;
+        let y = page.bottom() - h * (1. - t);
+        let tint = theme::with_alpha(theme::bg(), 0.93 * t * t * (3. - 2. * t));
+        mesh.colored_vertex(pos2(ui.clip_rect().left(), y), tint);
+        mesh.colored_vertex(pos2(page.right(), y), tint);
+        if i > 0 {
+            let j = i * 2;
+            mesh.add_triangle(j - 2, j - 1, j);
+            mesh.add_triangle(j, j - 1, j + 1);
+        }
+    }
+    ui.painter().add(mesh);
+}
+
 pub(super) fn material(raised: bool) -> Color32 {
     match (theme::light(), raised) {
         (true, true) => Color32::from_rgb(211, 210, 204),

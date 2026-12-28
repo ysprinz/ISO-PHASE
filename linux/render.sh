@@ -2,6 +2,24 @@
 # Apply graphics overrides only to the player, never to the build or desktop.
 set -eu
 mode=${ISO_PHASE_GPU:-${SIGNAL_GPU:-}}
+player=$1
+shift
+case "${1:-}" in
+    --nvidia|--software|--system) mode=${1#--}; shift ;;
+    -h|--help)
+        echo "Usage: iso-phase [--nvidia | --software | --system]"
+        echo "  --nvidia     Offload rendering to NVIDIA for this run"
+        echo "  --software   Use Mesa software rendering to recover a blank window"
+        echo "  --system     Use the desktop graphics defaults"
+        echo "  Ctrl+K       Find Studio lyrics, CHROMA or Horizon inside the app"
+        if [ "$player" = ./ytm-rs ]; then
+            echo "  --update     Install the latest GitHub release"
+        else
+            echo "  Live build   Run git pull --ff-only in the ISO PHASE checkout to update"
+        fi
+        exit 0 ;;
+esac
+set -- "$player" "$@"
 config=${XDG_CONFIG_HOME:-"$HOME/.config"}/iso-phase/renderer
 if [ -z "$mode" ] && [ -f "$config" ] && [ -r "$config" ]; then
     IFS= read -r mode < "$config" || :

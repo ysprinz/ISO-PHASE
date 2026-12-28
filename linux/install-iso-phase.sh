@@ -25,7 +25,7 @@ entry = Path(path)
 if entry.exists() and "# ISO PHASE live launcher" not in entry.read_text(errors="ignore"):
     sys.exit("A different iso-phase command already exists.")
 entry.write_text("#!/bin/sh\n# ISO PHASE live launcher\nexport ISO_PHASE_TARGET=" + shlex.quote(target) +
-                 "\nexec python3 " + shlex.quote(root + "/linux/iso-phase-live.py") + "\n")
+                 "\nexec python3 " + shlex.quote(root + "/linux/iso-phase-live.py") + ' "$@"\n')
 entry.chmod(0o755)
 template = Path(root, "linux", Path(desktop).name).read_text()
 template = template.replace("Icon=io.github.ysprinz.IsoPhase", "Icon=" + icon)
