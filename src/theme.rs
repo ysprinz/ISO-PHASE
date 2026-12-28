@@ -1016,7 +1016,13 @@ pub fn weighted(w: crate::preset::Weight, size: f32) -> FontId {
         _ => bold(size),
     }
 }
+pub fn signature(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("signature".into()))
+}
 pub fn bold(size: f32) -> FontId {
+    if size >= 19.0 && crate::preset::active().app.font == "Geist" && FONT_CHOICE.read().unwrap().is_empty() {
+        return FontId::new(size, FontFamily::Name("display".into()));
+    }
     FontId::new(size, BOLD.clone())
 }
 pub fn icon_font(size: f32) -> FontId {
@@ -1237,6 +1243,7 @@ fn font_key(name: &str) -> &'static str {
 }
 
 fn key_of(name: &str) -> &'static str {
+    if name.eq_ignore_ascii_case("geist") { return "geist"; }
     if let Some(k) = lyric_key(name) {
         return k;
     }
@@ -1515,7 +1522,7 @@ fn face_near(family: &SysFamily, target: f32) -> Option<Face> {
 /// tried in order. Until the scan has finished they're all Inter; `fonts_became_ready`
 /// says when to come back.
 fn load_choice(ui_font: &str, others: &[&str]) {
-    let wanted = |n: &str| !n.is_empty() && lyric_key(n).is_none() && !n.eq_ignore_ascii_case("inter");
+    let wanted = |n: &str| !n.eq_ignore_ascii_case("geist") && !n.is_empty() && lyric_key(n).is_none() && !n.eq_ignore_ascii_case("inter");
     let ui_name = effective_font(ui_font);
     let mut extras: Vec<String> = Vec::new();
     for other in others {
@@ -1737,6 +1744,8 @@ pub fn install_fonts(ctx: &egui::Context, ui_font: &str, others: &[&str]) {
     // Primary fonts: Inter, each lyric font, and the installed fonts in use, these with
     // their own 800.
     let mut groups: Vec<(&str, [Face; 5], Option<Face>)> = vec![("inter", INTER.map(Face::of), None)];
+    let geist = Face::of(include_bytes!("../assets/fonts/Geist.ttf"));
+    groups.push(("geist", [400., 600., 700., 500., 350.].map(|w| Face { wght: Some(w), ..geist }), Some(Face { wght: Some(800.), ..geist })));
     groups.extend(LYRIC_FONTS.iter().map(|(k, w)| (*k, w.map(Face::of), None)));
     groups.extend(CHOICE.read().unwrap().as_ref().map(|c| ("choice", c.faces, Some(c.extra_bold))));
     groups.extend(EXTRAS.read().unwrap().iter().zip(EXTRA_KEYS).map(|(c, key)| (key, c.faces, Some(c.extra_bold))));
@@ -1799,6 +1808,17 @@ pub fn install_fonts(ctx: &egui::Context, ui_font: &str, others: &[&str]) {
             let inter = defs.families[&FontFamily::Name(format!("inter-{w}").into())].clone();
             defs.families.insert(FontFamily::Name(format!("{slot}-{w}").into()), inter);
         }
+    }
+    // Keep every system fallback and reuse its face when the display font lacks a script.
+    for (name, bytes, weight, family) in [
+        ("display", include_bytes!("../assets/fonts/SpaceGrotesk.ttf").as_slice(), 680., FontFamily::Name("display".into())),
+        ("signature", include_bytes!("../assets/fonts/Doto.ttf").as_slice(), 820., FontFamily::Name("signature".into())),
+        ("technical", include_bytes!("../assets/fonts/GeistMono.ttf").as_slice(), 500., FontFamily::Monospace),
+    ] {
+        defs.font_data.insert(name.into(), Arc::new(font_data(Face { wght: Some(weight), ..Face::of(bytes) }, 0.)));
+        let mut chain = defs.families.get(&family).unwrap_or(&defs.families[&FontFamily::Proportional]).clone();
+        chain.insert(0, name.into());
+        defs.families.insert(family, chain);
     }
     // The same bytes get the same `Arc` on every install, so comparing these definitions
     // with the installed ones is a pointer check per font instead of reading every file.
@@ -1956,6 +1976,17 @@ fn visuals() -> egui::Visuals {
         }
     }
     v
+}
+
+pub const MOTION_RANGE: (f32, f32, f32) = (0.0, 1.0, 0.25);
+static MOTION_AMOUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1.0_f32.to_bits());
+
+pub fn set_motion_amount(amount: f32) {
+    MOTION_AMOUNT.store(amount.to_bits(), std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn motion_amount() -> f32 {
+    f32::from_bits(MOTION_AMOUNT.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 #[cfg(test)]
@@ -2190,15 +2221,4 @@ mod tests {
         .clear();
         assert_eq!(ctx.fonts(|f| f.font_image_size())[0], 4096);
     }
-}
-
-pub const MOTION_RANGE: (f32, f32, f32) = (0.0, 1.0, 0.25);
-static MOTION_AMOUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1.0_f32.to_bits());
-
-pub fn set_motion_amount(amount: f32) {
-    MOTION_AMOUNT.store(amount.to_bits(), std::sync::atomic::Ordering::Relaxed);
-}
-
-pub fn motion_amount() -> f32 {
-    f32::from_bits(MOTION_AMOUNT.load(std::sync::atomic::Ordering::Relaxed))
 }

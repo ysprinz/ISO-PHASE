@@ -569,6 +569,7 @@ fn matches_for<'a>(cache: &'a mut Option<Matches>, entries: Vec<Entry>, query: &
 }
 
 pub(super) fn show(app: &mut App, ctx: &egui::Context) {
+    let entrance = super::console::motion::spring(ctx,id().with("entrance"), f32::from(app.palette.open),super::console::motion::LAYOUT);
     if !app.palette.open {
         app.palette.cache = None;
         return;
@@ -581,7 +582,7 @@ pub(super) fn show(app: &mut App, ctx: &egui::Context) {
     let (up, down, enter, esc, enter_started) = std::mem::take(&mut p.keys);
     let screen = ctx.content_rect();
     widgets::modal_extras(ctx, id());
-    let area = egui::Modal::default_area(id()).anchor(Align2::CENTER_TOP, vec2(0.0, (screen.height() * 0.12).max(24.0)));
+    let area = egui::Modal::default_area(id()).anchor(Align2::CENTER_TOP, vec2(0.0, (screen.height() * 0.12).max(24.0) - 8.0*(1.0-entrance)*theme::motion_amount()));
     let modal = egui::Modal::new(id()).area(area).frame(notes::surface()).backdrop_color(theme::shade(0.45)).show(ctx, |ui| {
         ui.set_width(620.0_f32.min(screen.width() - 32.0));
         ui.add_space(10.0);

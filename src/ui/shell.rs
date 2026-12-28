@@ -668,19 +668,8 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
     if crate::preset::active().app.matrix_logo {
         let (rect, response) = ui.allocate_exact_size(vec2(108.0, 20.0), Sense::hover());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, crate::BRAND));
-        // Five columns per glyph, read from the most significant bit.
-        const MARK: [[u8;7];6] = [[15,16,16,14,1,1,30],[31,4,4,4,4,4,31],[14,17,16,23,17,17,14],[17,25,25,21,19,19,17],[14,17,17,31,17,17,17],[16,16,16,16,16,16,31]];
-        for (letter, rows) in MARK.iter().enumerate() {
-            for (y, bits) in rows.iter().enumerate() {
-                for x in 0..5 {
-                    if bits & (16 >> x) != 0 {
-                        let center = rect.min + vec2(1.5 + (7 * letter + x) as f32 * 2.45, 1.6 + y as f32 * 2.8);
-                        ui.painter().circle_filled(center, 1.08, c);
-                    }
-                }
-            }
-        }
-        ui.painter().circle_filled(rect.right_bottom() - vec2(2.5, 3.0), 2.4, accent);
+        let ink = ui.painter().text(rect.left_center(), Align2::LEFT_CENTER, crate::BRAND, theme::signature(25.0), c);
+        ui.painter().circle_filled(ink.right_center() + vec2(5.0, 7.0), 2.35, accent);
         return rect;
     }
     match logo.logo_text.rsplit_once(' ').filter(|_| !logo.logo_color2.is_empty()) {
@@ -1364,7 +1353,10 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 if refresh_button(ui).clicked(){app.refresh();}
             });
             if right-origin.x>500.0 {
-                let label=match app.page {Page::Home=>crate::tr!("signal-discover"), Page::Library(_)=>crate::tr!("signal-archive"), Page::Recap=>crate::tr!("nav-recap"),_=>crate::tr!("nav-explore")};
+                let label=match app.page {Page::Home=>crate::tr!("signal-discover"), Page::Library(_)=>crate::tr!("signal-archive"), Page::Recap=>crate::tr!("nav-recap"),
+                    Page::Artist(_)=>crate::tr!("ui-artist"),Page::Album(_)=>crate::tr!("ui-album"),
+                    Page::Playlist(_)=>crate::tr!("transfer-playlist"),Page::Search(_)=>crate::tr!("settings-search"),
+                    _=>crate::tr!("nav-explore")};
                 ui.painter().text(origin+vec2(138.0,0.0),Align2::LEFT_CENTER,label.to_uppercase(),egui::FontId::monospace(12.0),theme::text_dim());
             }
         }
@@ -3711,7 +3703,29 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             };
             let remove = own_row(entry).map(widgets::PlaylistRemove::Queued);
             let o = widgets::RowOpts { current, added, smart_shuffle, remove, queue_remove, dur_w, selected: picking.then(|| queue_state.sel.rows.contains(&i)), focused: Some(queue_state.sel.is_focused(i)), hidden: queue_state.skips(&app.hiding, t), ..rows.opts(liked, t, None, false) };
+            // Translate only painted rows, keeping hit testing and list offsets stable.
+            let key=list.with(("settle",&t.id,entry.row.as_ref().map(|r|&r.set_id)));
+            let frame=ui.ctx().cumulative_frame_nr();
+            let prev=ui.data_mut(|d|{
+                let last=d.get_temp::<(u64,usize)>(key);
+                d.insert_temp(key,(frame,i));
+                last
+            });
+            let movement=prev.filter(|(f,_)|*f+1==frame && drag.is_none()).map_or(0.0,|(_,j)| j as f32-i as f32);
+            let origin=key.with("shift");
+            if movement!=0.0 {
+                ui.data_mut(|d|d.insert_temp(origin,(movement.clamp(-1.,1.),0.0_f32,0.0_f64)));
+            }
+            let offset=super::console::motion::spring(ui.ctx(),origin,0.,super::console::motion::LAYOUT);
+            let first=(offset.abs()>0.001).then(||ui.painter().add(egui::Shape::Noop));
             let resp = widgets::track_row(ui, t, &o, acts);
+            if let Some(first)=first{
+                let dy=offset*widgets::row_height(ui)*0.45*theme::motion_amount();
+                ui.ctx().graphics_mut(|g|{
+                    let shapes=g.entry(ui.layer_id());
+                    shapes.transform_range(first,shapes.next_idx(),egui::emath::TSTransform::from_translation(vec2(0.,dy)));
+                });
+            }
             // Ctrl-click picks one, Shift-click a run of them, a plain one while picking
             // toggles, and with Double-click to play highlights it alone: the playing row
             // behaves like the rest.

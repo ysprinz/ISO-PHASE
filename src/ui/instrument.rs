@@ -58,7 +58,7 @@ fn key(
     response.clicked()
 }
 fn heading(ui: &Ui, r: Rect, title: &str, subtitle: &str) {
-    let size = (r.width() * 0.122).clamp(23.0, 46.0).min(r.height() / 3.0);
+    let size = (r.width() * 0.105).clamp(23.0, 32.0).min(r.height() / 3.0);
     let g = widgets::galley_wrapped(ui, title, theme::bold(size), theme::text(), r.width(), 2);
     let y = r.center().y - g.size().y * 0.5 - 14.0;
     let bottom = y + g.size().y;
@@ -122,9 +122,9 @@ pub(super) fn feature(
     }
     let wide = w >= 980.0;
     let side = if wide {
-        (w * 0.25).min(416.0)
+        (w * 0.235).min(334.0)
     } else {
-        (w * 0.345).min(295.0)
+        (w * 0.31).min(254.0)
     };
     let (r, _) = ui.allocate_exact_size(vec2(w, side.max(199.0) + 24.0), Sense::hover());
     if !ui.is_rect_visible(r) {
@@ -152,7 +152,18 @@ pub(super) fn feature(
     let open = super::console::hit(ui, art, id.with("cover"), &card.title);
     let h = theme::anim_bool(ui.ctx(), open.id.with("spin"), open.hovered(), 0.35)
         * theme::motion_amount();
-    let center = art.center() + vec2(side * (0.33 + 0.04 * h), 0.0);
+    let reveal = id.with(("sleeve", index));
+    let now = ui.input(|i| i.time);
+    let start = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(reveal, || now));
+    let amount = if theme::anim_off() {
+        0.
+    } else {
+        (1. - theme::ease_out(((now - start) / theme::secs(0.32)) as f32)) * theme::motion_amount()
+    };
+    if amount > 0.001 {
+        ui.ctx().request_repaint();
+    }
+    let center = art.center() + vec2(side * (0.33 + 0.04 * h - 0.08 * amount), 0.0);
     super::console::vinyl(ui, center, side * 0.47, accent, -0.55 + h * 0.6);
     widgets::paint_cover(ui, art, &card.thumbs, 2.0, 1.0);
     widgets::right_click_menu(&open)
@@ -321,7 +332,7 @@ pub(super) fn catalogue(
     }
 }
 pub(super) fn spectrum(app: &App, p: &egui::Painter, r: Rect) {
-    if !app.spectrum_running {
+    if !app.spectrum_running || !p.clip_rect().intersects(r) {
         return;
     }
     let meter_width = 64.0;
@@ -384,12 +395,27 @@ pub(super) fn spectrum(app: &App, p: &egui::Painter, r: Rect) {
     }
 }
 pub(super) fn dial(app: &mut App, ui: &Ui, c: Pos2) {
-    let r = Rect::from_center_size(c, Vec2::splat(68.0));
+    volume_dial(app, ui, c, 30.);
+}
+pub(super) fn volume_dial(app: &mut App, ui: &Ui, c: Pos2, radius: f32) {
+    let r = Rect::from_center_size(c, Vec2::splat(2. * radius + 4.));
     let resp = ui
         .interact(r, ui.scope_id().with("dial"), Sense::click_and_drag())
-        .on_hover_cursor(egui::CursorIcon::ResizeVertical);
+        .on_hover_cursor(egui::CursorIcon::ResizeVertical)
+        .on_hover_text(crate::tr!("signal-dial"));
     let mut v = app.audio.volume();
     resp.widget_info(|| egui::WidgetInfo::slider(true, v as f64, crate::tr!("ui-volume")));
+    if resp.has_focus() {
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                resp.id,
+                egui::EventFilter {
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            )
+        });
+    }
     let step = if resp.dragged() {
         ui.input(|i| -i.pointer.delta().y / 155.0)
     } else if resp.hovered() && ui.input(|i| i.smooth_scroll_delta.y != 0.0) {
@@ -411,23 +437,39 @@ pub(super) fn dial(app: &mut App, ui: &Ui, c: Pos2) {
         v = (v + step).clamp(0.0, 1.0);
         app.audio.set_volume(v);
     }
-    if resp.clicked()
-        && let Some(at) = resp.interact_pointer_pos()
-    {
-        let d = at - c;
-        v = ((d.x.atan2(-d.y) + 2.4) / 4.8).clamp(0.0, 1.0);
-        app.audio.set_volume(v);
+    if resp.clicked() {
+        if let Some(at) = resp
+            .interact_pointer_pos()
+            .filter(|p| p.distance(c) > radius * 0.66)
+        {
+            let d = at - c;
+            app.audio
+                .set_volume(((d.x.atan2(-d.y) + 2.4) / 4.8).clamp(0., 1.));
+        } else {
+            super::mini::toggle_mute(app, ui);
+        }
     }
+    v = app.audio.volume();
+    let shown = super::console::motion::spring(
+        ui.ctx(),
+        resp.id.with("level"),
+        v,
+        super::console::motion::CONTROL,
+    )
+    .clamp(0., 1.);
     widgets::focus_ring(ui, &resp, r, 4.0);
     let axis = |k: f32| Vec2::angled(4.8 * k - 2.4 - std::f32::consts::FRAC_PI_2);
     for i in 0..=24 {
         let k = i as f32 / 24.0;
         let d = axis(k);
         ui.painter().line_segment(
-            [c + d * 28.0, c + d * 32.0],
+            [
+                c + d * (radius - if i % 6 == 0 { 5. } else { 3. }),
+                c + d * radius,
+            ],
             Stroke::new(
-                1.4,
-                if k <= v {
+                1.1,
+                if k <= shown {
                     theme::text()
                 } else {
                     theme::glass(0.2)
@@ -435,18 +477,18 @@ pub(super) fn dial(app: &mut App, ui: &Ui, c: Pos2) {
             ),
         );
     }
-    ui.painter().circle_filled(
+    ui.painter().circle_stroke(
         c,
-        24.0,
-        theme::glass(if resp.hovered() { 0.18 } else { 0.1 }),
+        radius - 7.,
+        Stroke::new(1., theme::glass(if resp.hovered() { 0.4 } else { 0.15 })),
     );
     ui.painter()
-        .circle_filled(c + axis(v) * 19.0, 2.5, app.accent_color());
+        .circle_filled(c + axis(shown) * (radius - 5.), 2.1, app.accent_color());
     ui.painter().text(
         c,
         Align2::CENTER_CENTER,
         format!("{:.0}", 100.0 * v),
-        FontId::monospace(13.0),
+        FontId::monospace(if radius < 23. { 10. } else { 11.5 }),
         theme::text(),
     );
 }
@@ -485,6 +527,27 @@ pub(super) fn modes(app: &mut App, ui: &Ui, r: Rect) -> Rect {
     }
     r.with_min_y(r.top() + 48.0)
 }
+// The sheet already has an interruptible transition clock. Use the same one for
+// the sleeve. Convert the destination to screen coordinates before interpolation.
+fn shared_sleeve(ui: &Ui, target: Rect) -> Rect {
+    let t = ui
+        .data(|d| d.get_temp::<f32>(egui::Id::unique("sheet-progress")))
+        .unwrap_or(1.)
+        .clamp(0., 1.);
+    if t >= 1. || theme::anim_off() || theme::motion_amount() == 0. {
+        return target;
+    }
+    let Some((frame, from)) = ui.data(|d| d.get_temp::<(u64, Rect)>(egui::Id::unique("dock-art")))
+    else {
+        return target;
+    };
+    let ctx = ui.ctx();
+    if frame + 1 < ctx.cumulative_frame_nr() {
+        return target;
+    }
+    let end = target.translate(vec2(0., -ctx.content_rect().height() * (1. - t)));
+    target.lerp_towards(&from.lerp_towards(&end, t), theme::motion_amount().min(1.))
+}
 pub(super) fn studio(app: &mut App, ui: &mut Ui, r: Rect, track: &Track) {
     let side = (r.width() * 0.44).min(r.height() - 20.0);
     let mut art =
@@ -494,10 +557,7 @@ pub(super) fn studio(app: &mut App, ui: &mut Ui, r: Rect, track: &Track) {
         art = art.translate(vec2(r.width() - side, 0.0));
         panel = panel.translate(vec2(-side * 1.17 - 20.0, 0.0));
     }
-    let ft =
-        ui.ctx()
-            .animate_bool_with_time(ui.scope_id().with("studio"), true, 0.32 * theme::speed());
-    art = art.shrink((1.0 - ft) * 10.0 * theme::motion_amount());
+    art = shared_sleeve(ui, art);
     let spin = if theme::anim_off() {
         0.0
     } else {
@@ -506,8 +566,8 @@ pub(super) fn studio(app: &mut App, ui: &mut Ui, r: Rect, track: &Track) {
     let dir = if app.mirror_player { -1.0 } else { 1.0 };
     super::console::vinyl(
         ui,
-        art.center() + vec2(side * 0.185 * dir, 0.0),
-        side * 0.476,
+        art.center() + vec2(art.width() * 0.185 * dir, 0.0),
+        art.width() * 0.476,
         app.accent_color(),
         spin,
     );
@@ -570,7 +630,7 @@ pub(super) fn studio(app: &mut App, ui: &mut Ui, r: Rect, track: &Track) {
         );
     }
     let grid = Rect::from_min_max(pos2(b.left(), y - 110.0), pos2(b.right(), y - 69.0));
-    if app.visualizer && app.spectrum_running {
+    if app.visualizer && app.spectrum_running && ui.is_rect_visible(grid) {
         spectrum(app, ui.painter(), grid);
     } else if !playing {
         let p = ui.painter();
@@ -729,7 +789,7 @@ pub(super) fn immersive(app: &mut App, ui: &mut Ui, r: Rect, t: &Track) {
             Stroke::new(1.6, theme::glass(0.55)),
         );
     }
-    let art = Rect::from_center_size(mid, Vec2::splat(side));
+    let art = shared_sleeve(ui, Rect::from_center_size(mid, Vec2::splat(side)));
     super::cover_fade::show(ui, "immersive", t, |ui, track| {
         widgets::paint_song_cover_shown(
             ui,

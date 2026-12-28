@@ -1063,6 +1063,7 @@ pub struct App {
     anim_speed: f32,
     motion_amount: f32,
     glyph_pattern: usize,
+    compact_deck: bool,
     dense_matrix: bool,
     archive_mode: usize,
     matrix_power: f32,
@@ -1958,6 +1959,7 @@ impl App {
             bg_brightness: shell::load_factor(get("bg_brightness"), shell::BG_BRIGHTNESS),
             anim_speed: shell::load_anim_speed(get("anim_speed")),
             glyph_pattern: get("glyph_pattern").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
+            compact_deck: get("compact_deck").as_deref()==Some("1"),
             dense_matrix: get("dense_matrix").as_deref()==Some("1"),
             archive_mode: get("archive_mode").and_then(|s|s.parse::<usize>().ok()).unwrap_or(0).min(2),
             matrix_power: shell::load_factor(get("matrix_power"), (0.25, 1.0, 0.25)),
@@ -2153,6 +2155,8 @@ impl App {
             Ok("listen-again") => app.go(Page::ListenAgain(None)),
             Ok("downloads") => app.go(Page::Library(LibTab::Downloads)),
             Ok("settings") => app.go(Page::Settings),
+            #[cfg(debug_assertions)]
+            Ok("about") => {app.go(Page::Settings); app.settings_tab=pages::SettingsTab::About;},
             Ok("transfer") => app.go(Page::Transfer),
             Ok("jam") => app.go(Page::Jam),
             Ok("recap") => app.go(Page::Recap),
@@ -3448,7 +3452,7 @@ impl eframe::App for App {
             } else {
                 shell::sidebar_resize_settle(self, &ctx);
             }
-            let q = theme::anim_bool(&ctx, "queue-drawer", self.queue_open && !self.np_open, 0.25).min(1.0);
+            let q = theme::anim_bool(&ctx, "queue-drawer", self.queue_open && !self.np_open, console::motion::DRAWER).min(1.0);
             if q > 0.01 && screen.width() < 1000.0 {
                 // No room to give it without crushing the page: it floats over that instead,
                 // no wider than its default, since it has no edge to drag narrower here.
@@ -3907,6 +3911,7 @@ impl App {
         storage.set_string("bg_brightness", format!("{:.2}", self.bg_brightness));
         storage.set_string("anim_speed", shell::save_anim_speed(self.anim_speed));
         storage.set_string("glyph_pattern",self.glyph_pattern.to_string());
+        storage.set_string("compact_deck",b(self.compact_deck));
         storage.set_string("dense_matrix",b(self.dense_matrix));
         storage.set_string("archive_mode",self.archive_mode.to_string());
         storage.set_string("matrix_power", self.matrix_power.to_string());

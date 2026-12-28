@@ -1,45 +1,39 @@
-# SIGNAL
+# SIGNAL v2.1 — Refined Frequency
 
-A native desktop music player for Linux. Browse YouTube Music by mood, open a record in Studio and switch to timed lyrics without leaving the player.
+A native desktop music player for Linux. Tune Discover by mood, inspect the queue, switch between Studio, Immersive and timed lyrics, or use the floating mini player.
 
-[Download the Linux preview](https://github.com/ysprinz/SIGNAL/releases/tag/v2.0.0-preview.1) · [Report an issue](https://github.com/ysprinz/SIGNAL/issues) · [License](LICENSE)
+**Based on [Aeri](https://github.com/grapedjuice/aeri).** Credit to the original developers and contributors. SIGNAL redesigns the interface around Aeri’s playback engine, provider integrations, library, queue and desktop controls. See [credits and license notices](NOTICE.md).
 
-![Discover with the mood tuner and daily selection](docs/discover.png)
+## Local development
 
-## Listen your way
+Version 2.1 is available as source. No installer or public release has been prepared for this version. Use a current stable Rust toolchain and the system development libraries for GTK 3, WebKitGTK 4.1, ALSA, X11, OpenSSL and D-Bus. The tested environment is Fedora 45 x86_64.
 
-- Use **Ctrl K** to search and **Ctrl M** to open the mini player.
-- Switch between Studio, Immersive and Lyrics. Select **Up next** to inspect the queue.
-- Adjust color, typography and motion in Settings.
-
-![Timed lyric highlighting on a test track](docs/lyrics.png)
-
-## Run the preview
-
-Download the archive and SHA256SUMS from the same release. In the download folder run
+On Debian-based systems the build dependencies include
 
 ```sh
-sha256sum -c SHA256SUMS
-tar -xzf signal-2.0.0-preview.1-linux-x86_64.tar.gz
-cd signal-2.0.0-preview.1-linux-x86_64
-./signal
+sudo apt install build-essential pkg-config perl libasound2-dev libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libdbus-1-dev libssl-dev
 ```
 
-This development build targets Fedora 45 x86_64. It uses the system GTK 3, WebKitGTK 4.1, ALSA, D-Bus and Mesa libraries. Sign-in may also require GStreamer good plugins. Other distributions may need a source build.
-
-The launcher uses a separate profile and defaults to Mesa software rendering for compatibility. Set `SIGNAL_GPU=1` to try hardware rendering. No music or accounts are included. Last.fm and hosted lyrics providers requiring private keys are disabled. Live playback and sign-in still need end-to-end testing.
-
-## Build from source
-
-Install a current stable Rust toolchain. On Debian-based systems install the build dependencies with
+From this directory run
 
 ```sh
-sudo apt install build-essential pkg-config perl libasound2-dev libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libdbus-1-dev
+export YTM_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/signal-2.1"
+cargo build --locked
+./target/debug/ytm-rs
 cargo test --locked
-cargo build --locked --release
-YTM_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/signal-2-preview" ./target/release/ytm-rs
+cargo clippy --locked --all-targets -- -D warnings
+cargo build --release --locked
 ```
 
-The executable keeps its internal Cargo name for desktop compatibility.
+The internal executable name remains `ytm-rs`. For a blank window on a hybrid graphics system, try Mesa software rendering with `LIBGL_ALWAYS_SOFTWARE=1` and, where installed, `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json`. Software rendering can increase CPU load. A separate profile isolates the session. Avoid running two players with the same desktop integration identifiers.
 
-[GPL-3.0-only](LICENSE) · [Source credits and third-party notices](NOTICE.md)
+## Controls
+
+- **Ctrl K** opens commands. **Ctrl M** opens the mini player.
+- Select a mood with the pointer or use the arrow keys, Home or End on the focused tuner. Drag and release to snap to a mood.
+- Click the artwork or track information to toggle Now Playing. Focus the seek bar and press Left or Right to seek five seconds.
+- Drag or scroll on the dial, use Up and Down while focused, or click its center to toggle mute. The More menu also offers a volume slider.
+- Change density from More or Settings → Appearance → Playback dock. More also opens the expanded legacy controls. Use the top handle to return.
+- Profile-dependent library and recommendation features need sign-in. Hosted lyrics and Last.fm integrations that require private build credentials are unavailable by default. No private keys or listening sessions belong in this checkout.
+
+[Design system](DESIGN_SYSTEM.md) · [Motion](MOTION_SYSTEM.md) · [Changes](CHANGELOG.md) · [Local QA](TESTING.md) · [GPL-3.0-only](LICENSE)

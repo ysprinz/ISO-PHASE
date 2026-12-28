@@ -151,6 +151,9 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
         Quit,
     }
     let Some(script) = dev_var("YTM_SCRIPT") else { return };
+    // A headless compositor may have no keyboard seat. Only scripted debug runs opt in.
+    #[cfg(debug_assertions)]
+    if dev_var("YTM_SCRIPT_FOCUS") == Some("1") { raw.focused = true; }
     static START: OnceLock<Instant> = OnceLock::new();
     static STEPS: OnceLock<Vec<(f64, Step)>> = OnceLock::new();
     static NEXT: AtomicUsize = AtomicUsize::new(0);

@@ -11,11 +11,11 @@ use egui::{Id, Rect, Shape, Ui, vec2};
 use crate::theme;
 
 /// One item's own fade, and how far apart two items of a group start, before
-/// [`theme::motion`] (written at the app's usual speed, these run 0.56 s and 45 ms).
-const FADE: f64 = 0.86;
-const STEP: f64 = 0.07;
+/// [`theme::motion`] (written at the app's usual speed, these run 0.27 s and 23 ms).
+const FADE: f64 = 0.42;
+const STEP: f64 = 0.035;
 /// Past this many, items come in with the last: a long list doesn't keep arriving.
-const MAX_SEQ: usize = 14;
+const MAX_SEQ: usize = 5;
 /// A theme's slow fades slow the cascade, up to this much: a shelf still settles in
 /// under two seconds.
 const SLOWEST: f64 = 1.5;
@@ -133,7 +133,7 @@ mod tests {
         assert!(progress(0.0, 0, STEP * k) > 0.0);
         assert_eq!(progress(0.0, 1, STEP * k), 0.0);
         assert_eq!(progress(0.0, 0, FADE * k), 1.0);
-        // The 20th starts with the 14th.
+        // The 20th starts with the last staggered item.
         assert_eq!(progress(0.0, 20, 1.0), progress(0.0, MAX_SEQ, 1.0));
     }
 

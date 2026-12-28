@@ -28,6 +28,7 @@ pub fn layer() -> egui::LayerId {
 pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
     // A spring's overshoot isn't for this: past its place it would leave a gap at the bottom.
     let t = theme::anim_bool_timed(ctx, "np-open", app.np_open && app.current().is_some(), app.look().app.np_open_secs).min(1.0);
+    ctx.data_mut(|d|d.insert_temp(egui::Id::unique("sheet-progress"),t));
     if t <= 0.001 {
         // Closed: nothing to decode for. It picks up from the music's place when opened.
         app.drop_cover_clip(now);
@@ -2005,9 +2006,9 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
     seek.widget_info(|| egui::WidgetInfo::slider(total > 0.0, pos as f64, crate::tr!("ui-seek")));
     app.seek_wheel.hover(&seek);
     let lit = theme::anim_bool(ui.ctx(), id.with("h"), seek.hovered() || seek.dragged(), 0.15);
-    let thick = 3.0 + 2.0 * lit;
+    let thick = 2.5 + 1.5 * lit;
     let track_r = Rect::from_center_size(pos2(hit.center().x, line_y), vec2(hit.width(), thick));
-    let frac = if total > 0.0 { pos / total } else { 0.0 };
+    let frac = if total > 0.0 { (pos / total).clamp(0.,1.) } else { 0.0 };
     let filled = Rect::from_min_size(track_r.min, vec2(track_r.width() * frac, thick));
     let rest = theme::glass(0.25);
     // The song's shape grows out of the line once it's known, and takes its place.
@@ -2023,11 +2024,12 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
     }
     if grown<0.01{
         for i in 1..(track_r.width()/6.0) as usize{
-            ui.painter().vline(track_r.left()+i as f32*6.0,track_r.y_range(),egui::Stroke::new(1.4,super::console::material(true)));
+            ui.painter().vline(track_r.left()+i as f32*6.0,track_r.y_range(),egui::Stroke::new(1.4,super::console::material(false)));
         }
     }
     widgets::focus_ring(ui,&seek,hit,3.0);
     if seek.has_focus() && total>0.0 {
+        ui.memory_mut(|m|m.set_focus_lock_filter(seek.id,egui::EventFilter{horizontal_arrows:true,..Default::default()}));
         let step=ui.input_mut(|i|if i.consume_key(egui::Modifiers::NONE,egui::Key::ArrowRight){5.0}else if i.consume_key(egui::Modifiers::NONE,egui::Key::ArrowLeft){-5.0}else{0.0});
         if step!=0.0{app.actions.push(Action::Seek((pos+step).clamp(0.0,total)));}
     }
@@ -2039,8 +2041,11 @@ pub(super) fn seek_line(app: &mut App, ui: &mut Ui, hit: Rect, id: egui::Id, (po
             let t = ((p.x - track_r.left()) / track_r.width()).clamp(0.0, 1.0) * total;
             let g = widgets::time_galley(ui, &super::fmt_time(t as u32), theme::semibold(12.0), Color32::WHITE);
             let tip = widgets::keep_in_window(ui, Rect::from_center_size(pos2(p.x, line_y - 22.0), g.size() + vec2(12.0, 6.0)));
-            ui.painter().rect_filled(tip, theme::menu_radius() as f32, theme::shade(0.75));
-            ui.painter().galley(tip.min + vec2(6.0, 3.0), g, Color32::WHITE);
+            let alpha=lit.clamp(0.,1.);
+            let mut painter=ui.painter().clone();
+            painter.set_opacity(alpha);
+            painter.rect_filled(tip, theme::menu_radius() as f32, theme::shade(0.90));
+            painter.galley(tip.min + vec2(6.0, 3.0), g, Color32::WHITE);
         }
     }
     if total > 0.0

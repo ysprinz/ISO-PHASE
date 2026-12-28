@@ -39,7 +39,7 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     }
     widgets::set_scroll_to_song(ui.ctx(), app.scroll_to_song.as_ref().map(|(_, id)| id.as_str()));
     arrive::page(ui.ctx(), app.page_changed);
-    let t = if theme::anim_off() { 1.0 } else { theme::ease_out(((now - app.page_changed) / theme::secs(0.32)) as f32) };
+    let t = if theme::anim_off() { 1.0 } else { theme::ease_out(((now - app.page_changed) / theme::secs(super::console::motion::PAGE)) as f32) };
     let rise = app.look().app.page_rise_px * theme::motion_amount() * (1.0 - t);
     if rise > 0.0 {
         ui.add_space(rise);
@@ -66,7 +66,22 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     }
     let out = area.show(ui, |ui| {
         ui.set_max_width((ui.available_width() - 20.0).max(0.0));
-        ui.add_space(18.0 * (1.0 - t) + insets[0]);
+        ui.add_space(insets[0]);
+        // Native wheel/trackpad inertia remains owned by this ScrollArea. Keyboard
+        // paging is restricted to the workspace when no child or popup owns focus.
+        let ctx=ui.ctx();
+        if !app.np_open && !app.settings_open && !app.palette.is_open()
+            && !ctx.any_popup_open() && !egui::Popup::is_any_open(ctx)
+            && ctx.memory(|m|m.focused().is_none() && m.top_modal_layer().is_none())
+            && ctx.pointer_hover_pos().is_none_or(|p| ui.clip_rect().contains(p)) {
+            let dir=ui.input_mut(|i|{
+                if i.consume_key(egui::Modifiers::NONE,egui::Key::PageDown){-1.0}
+                else if i.consume_key(egui::Modifiers::NONE,egui::Key::PageUp){1.0}else{0.0}
+            });
+            if dir!=0.0 {
+                ui.scroll_with_delta(egui::vec2(0.,dir*(ui.clip_rect().height()-64.).max(40.)));
+            }
+        }
         // Choosing a match for a transferred song follows onto every page but the
         // transfer's own, so hunting the right version never looks like it lost the pick.
         if page != Page::Transfer {
@@ -1313,6 +1328,9 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
                 Scope::Uploads => crate::tr!("nav-no-upload-results"),
             },
         );
+        ui.add_space(8.0);
+        ui.label(RichText::new(tr!("signal-search-help")).font(theme::regular(14.)).color(theme::text_dim()));
+        if pill(ui,tr!("settings-search"),Some(icon::SEARCH),false).clicked(){app.search_refocus=true;}
         return;
     }
     // The spelling the answer went by, as it says so.
@@ -2257,7 +2275,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     let uploaded = crate::ytm::uploaded(id);
     // Hero banner fading into the page.
     let w = ui.available_width();
-    let hero_h = (w * 0.34).clamp(240.0, 380.0);
+    let hero_h = (w * 0.28).clamp(220.0, 328.0);
     let (hero, _) = ui.allocate_exact_size(vec2(w, hero_h), Sense::hover());
     if let Some(t) = a.banner.iter().max_by_key(|t| t.width) {
         let img_ratio = if t.height > 0 { t.width as f32 / t.height as f32 } else { 16.0 / 9.0 };
@@ -2287,7 +2305,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     if scrim > 0.002 {
         super::shell::picture_wash(ui.painter(), hero, egui::CornerRadius::same(theme::corner(14.0) as u8), theme::corner(14.0), egui::Rangef::new(base.y - 210.0, base.y - 110.0), 0.0, scrim);
     }
-    let name=widgets::galley_wrapped(ui,&a.name,theme::bold((w*0.084).clamp(36.0,94.0)),Color32::WHITE,w-56.0,2);
+    let name=widgets::galley_wrapped(ui,&a.name,theme::bold((w*0.054).clamp(32.0,48.0)),Color32::WHITE,w-56.0,2);
     ui.painter().galley(base-vec2(0.0,40.0+name.size().y),name,Color32::WHITE);
     let numbers: Vec<String> = [
         a.subscribers.map(|s| crate::tr!("status-subscribers", count = s, shown = crate::i18n::count(s))),
@@ -2481,7 +2499,7 @@ fn sign_in_prompt(app: &mut App, ui: &mut Ui) {
 fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
     ui.add_space(10.0);
     ui.label(RichText::new(tr!("nav-library").to_uppercase()).font(egui::FontId::monospace(12.0)).color(theme::text_dim()));
-    ui.label(RichText::new(tab.label()).font(theme::bold(42.0)).color(theme::text()));
+    ui.label(RichText::new(tab.label()).font(theme::bold(34.0)).color(theme::text()));
     ui.add_space(12.0);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
@@ -2501,7 +2519,12 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
     ui.add_space(12.0);
     // Downloads are on this computer; the rest is the account's.
     if !app.logged_in && tab != LibTab::Downloads {
+        ui.add_space(32.);
+        ui.label(RichText::new(tr!("signal-library-offline")).font(theme::bold(22.)).color(theme::text()));
         sign_in_prompt(app, ui);
+        if pill(ui,tr!("settings-downloads"),None,false).clicked(){
+            app.actions.push(Action::Go(Page::Library(LibTab::Downloads)));
+        }
         return;
     }
     // `side`: the pinned and the hidden, on Library › Playlists, where playlists are pinned or hidden.
@@ -2718,7 +2741,33 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 ui.label(RichText::new(crate::tr!("nav-empty")).color(theme::text_dim()));
             }
             let side = (tab == LibTab::Playlists).then_some((app.pinned.as_slice(), app.hidden.as_slice()));
-            let order = super::collections::pinned_first(side.map_or(&[][..], |s| s.0), cards, app.find.cards(page, cards).iter().copied());
+            if failed && cards.is_empty(){
+                ui.label(RichText::new(tr!("signal-retry-library")).color(theme::text_dim()));
+                if pill(ui,tr!("signal-retry"),None,false).clicked(){app.refresh();}
+                return;
+            }
+            let mut order = super::collections::pinned_first(side.map_or(&[][..], |s| s.0), cards, app.find.cards(page, cards).iter().copied());
+            if !cards.is_empty() {
+                let key=ui.scope_id().with(("library-filter",tab.label()));
+                let mut query=ui.data(|d|d.get_temp::<String>(key)).unwrap_or_default();
+                ui.horizontal(|ui|{
+                    let input=ui.add(egui::TextEdit::singleline(&mut query).hint_text(tr!("signal-filter")).desired_width(252.));
+                    if !query.is_empty() && widgets::icon_button(ui,icon::X,15.,tr!("signal-clear"),false).clicked(){
+                        query.clear();
+                        input.request_focus();
+                    }
+                });
+                ui.add_space(12.);
+                let terms=super::find::fold(query.trim());
+                ui.data_mut(|d|d.insert_temp(key,query));
+                if !terms.is_empty(){
+                    order.retain(|&i|{
+                        let text=super::find::fold(&format!("{}\n{}",cards[i].title,cards[i].subtitle));
+                        terms.split_whitespace().all(|term|text.contains(term))
+                    });
+                    if order.is_empty(){ui.label(tr!("nav-no-library-results"));}
+                }
+            }
             grid(ui, cards, &order, side, &mut app.actions);
         }
     }
@@ -3241,8 +3290,8 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_section(ui, tr!("settings-network"), None, None, |ui| network(app, ui));
         }
         SettingsTab::About => {
-            settings_updates(app, ui);
             settings_about(app, ui);
+            settings_updates(app, ui);
             if !filtering() {
                 settings_sign_off(app, ui);
             }
@@ -4593,8 +4642,18 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
 
 /// Settings › Appearance: the type, what's shown where, the background and how things move.
 fn settings_appearance(app: &mut App, ui: &mut Ui) {
+    settings_section(ui,tr!("signal-deck"),None,None,|ui|{
+        setting_row(ui,tr!("signal-ultra"),Some(tr!("signal-ultra-help")),|ui|{
+            let (box_r,_)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
+            super::console::marks::draw(ui,box_r.center(),17.,super::console::marks::Mark::Modes,theme::text_dim());
+            toggle(ui,&mut app.compact_deck,tr!("signal-ultra"));
+        });
+    });
     settings_section(ui,tr!("signal-glyph"),None,None,|ui|{
+        use super::console::marks::{self,Mark};
         setting_row(ui,tr!("signal-pattern"),None,|ui|{
+            let (box_r,_)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
+            marks::draw(ui,box_r.center(),17.,Mark::Glyph,theme::text_dim());
             for (i,label) in [tr!("signal-scan"),tr!("signal-rings"),tr!("signal-wave")].iter().enumerate(){
                 if chip(ui,label,app.glyph_pattern==i).clicked(){app.glyph_pattern=i;}
             }
@@ -4719,6 +4778,8 @@ fn settings_appearance(app: &mut App, ui: &mut Ui) {
         });
         divider(ui);
         setting_row(ui, tr!("signal-bands"), None, |ui| {
+            let (box_r,_)=ui.allocate_exact_size(egui::Vec2::splat(19.),egui::Sense::hover());
+            super::console::marks::draw(ui,box_r.center(),17.,super::console::marks::Mark::Spectrum,theme::text_dim());
             toggle(ui, &mut app.solid_bands, tr!("signal-bands"));
         });
         divider(ui);
@@ -5594,7 +5655,7 @@ fn settings_shortcuts(ui: &mut Ui) {
 
 /// Settings › About.
 fn settings_about(app: &mut App, ui: &mut Ui) {
-    settings_section(ui, tr!("settings-about"), None, None, |ui| {
+    settings_section(ui, tr!("settings-about"), Some(tr!("settings-about-tagline")), None, |ui| {
         // Text can't be selected in the app: the version for a bug report is copied
         // with the button, or a double-click on the row.
         // The bare version, as the bug report's version field wants it.
@@ -5602,7 +5663,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);
-        let row = setting_row_response(ui, &format!("SIGNAL {version}"), Some(tr!("settings-about-tagline")), 210.0, |ui| {
+        let row = setting_row_response(ui, tr!("signal-version"), Some(tr!("signal-about")), 210.0, |ui| {
             let p = pill(ui, tr!("settings-copy"), Some(icon::COPY), false);
             (copy, on_pill) = (p.clicked(), p.contains_pointer());
         });
@@ -5629,6 +5690,15 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
             app.toast(tr!("settings-version-copied"));
         }
         divider(ui);
+        setting_row(ui, tr!("signal-upstream"), Some(tr!("signal-credit")), |ui| {
+            if pill(ui,"GitHub",Some(icon::CHEVRON_RIGHT),false).clicked(){
+                ui.ctx().open_url(egui::OpenUrl::new_tab("https://github.com/grapedjuice/aeri"));
+            }
+            if pill(ui,"GPL-3.0-only",None,false).clicked(){
+                ui.ctx().open_url(egui::OpenUrl::new_tab("https://github.com/grapedjuice/aeri/blob/8050c35d70dd82dcd9bf7b8ab924bac3d82b1317/LICENSE"));
+            }
+        });
+        divider(ui);
         setting_row(ui, tr!("settings-log-files"), Some(tr!("settings-log-files-desc")), |ui| {
             if pill(ui, tr!("settings-open"), Some(icon::FOLDER_OPEN), false).clicked() {
                 crate::downloads::open_dir(&crate::data_dir());
@@ -5639,6 +5709,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
             (tr!("settings-themes"), tr!("settings-about-themes-credit")),
             (tr!("settings-background"), tr!("settings-about-background-credit")),
             (tr!("settings-fonts-and-icons"), tr!("settings-about-fonts-credit")),
+            (tr!("signal-fonts"), tr!("signal-fonts-credit")),
         ] {
             divider(ui);
             setting_row(ui, title, Some(desc), |_| {});
@@ -5652,6 +5723,7 @@ fn settings_sign_off(app: &mut App, ui: &mut Ui) {
     let text = match downloads {
         // The number for the language to pick its plural by; shown with its separators.
         Some(n) => tr!("settings-downloads-and-counting", count = n, shown = thousands(n)),
+        None if app.updater.is_none() => tr!("settings-updates-dev-build").to_owned(),
         None => tr!("settings-counting-downloads").to_owned(),
     };
     ui.add_space(40.0);

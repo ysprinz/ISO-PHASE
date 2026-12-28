@@ -42,13 +42,13 @@
   },
   "chrome": {
     "player_bar": "floating",
-    "bar_height": 80,
-    "bar_radius": 22,
+    "bar_height": 72,
+    "bar_radius": 11,
     "bar_margin": [
       22,
       14
     ],
-    "bar_border_alpha": 0.17,
+    "bar_border_alpha": 0.09,
     "bar_shadow": [
       4,
       16,
@@ -64,12 +64,13 @@
     "play_scale": 1.08,
     "bar_title_px": 15,
     "bar_byline_px": 13,
-    "bar_color": "#1b1b1b",
+    "bar_color": "#111111",
     "bar_max_px": 1220,
     "progress_inset": 26,
     "progress_at": "bottom"
   },
   "app": {
+    "font": "Geist",
     "matrix_logo": true,
     "mini_minute_marks": true,
     "page_bg": "solid",
@@ -94,14 +95,15 @@
     },
     "bar_alpha": 1,
     "bar_border": true,
-    "text_dim": "#858585",
+    "text_dim": "#a4a4a4",
     "tabular_digits": true,
     "heading_px": 30,
     "heading_tracking_em": -0.025,
-    "header_title_px": 54,
+    "header_title_px": 36,
     "panel_radius": 6,
     "menu_radius": 6,
-    "menu_border": 0.17,
+    "menu_border": 0.10,
+    "toast_look": {"border":[0.12,1.0],"radius":8,"secs":3.6},
     "thumb_radius": 3,
     "search_radius": 5,
     "search_alpha": 0.055,
@@ -114,7 +116,7 @@
     },
     "card_radius": 4,
     "card_look": {
-      "image_outline": 0.14,
+      "image_outline": 0.08,
       "image_zoom": 0.025,
       "lift_px": 2,
       "title_px": 15,
@@ -124,7 +126,7 @@
       "height": 60,
       "thumb_px": 44,
       "radius": 3,
-      "separator": 0.08,
+      "separator": 0.047,
       "current_bar": 2,
       "current": 0.08,
       "hover": 0.065
@@ -133,10 +135,12 @@
     "queue_look": {
       "radius": 3,
       "thumb_radius": 3,
-      "side_pad": 14
+      "side_pad": 10
     },
     "menu_look": {
-      "row_radius": 3,
+      "pop": [0.975, 0.14],
+      "item_slide": 3,
+      "row_radius": 4,
       "separator": 0.12
     },
     "input": {
@@ -147,7 +151,7 @@
       "logo_in_bar": true
     },
     "page_rise_px": 10,
-    "np_open_secs": 0.34,
+    "np_open_secs": 0.40,
     "ui_fade_secs": 0.14,
     "controls": {
       "spring": true,

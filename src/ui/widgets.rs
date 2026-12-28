@@ -3633,7 +3633,9 @@ pub fn paint_squircle_image(painter: &egui::Painter, tex: egui::TextureId, rect:
 
 /// Song rows still on their way, at the end of a list that's coming in.
 pub fn skeleton_rows(ui: &mut Ui, time: f64, rows: usize) {
-    for _ in 0..rows {
+    let animate = !theme::anim_off() && theme::motion_amount()>0.;
+    let mut visible=false;
+    for i in 0..rows {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), crate::preset::active().app.row_look.height), Sense::hover());
         if !ui.is_rect_visible(r) {
             continue;
@@ -3641,21 +3643,24 @@ pub fn skeleton_rows(ui: &mut Ui, time: f64, rows: usize) {
         let cy = r.center().y;
         for (b, radius) in [
             (Rect::from_min_size(pos2(r.left() + 10.0, cy - 20.0), Vec2::splat(40.0)), theme::thumb_radius()),
-            (Rect::from_min_size(pos2(r.left() + 64.0, cy - 13.0), vec2((r.width() * 0.3).min(260.0), 11.0)), 4.0),
+            (Rect::from_min_size(pos2(r.left() + 64.0, cy - 13.0), vec2((r.width() * [0.29,0.21,0.34,0.25][i%4]).min(292.0), 10.0)), 4.0),
             (Rect::from_min_size(pos2(r.left() + 64.0, cy + 4.0), vec2((r.width() * 0.18).min(160.0), 9.0)), 4.0),
         ] {
             ui.painter().rect_filled(b, radius, theme::glass_panel(0.06));
-            shimmer_band(ui, b, radius, time);
+            if animate { shimmer_band(ui, b, radius, time); }
         }
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
+        visible=true;
     }
+    if visible && animate {ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));}
 }
 
 /// Shimmering placeholder blocks while a page loads.
 pub fn skeleton(ui: &mut Ui, time: f64, rows: usize, card: f32) {
+    let animate = !theme::anim_off() && theme::motion_amount()>0.;
     let shimmer = |ui: &Ui, r: Rect, radius: f32| {
+        if !ui.is_rect_visible(r){return}
         ui.painter().rect_filled(r, radius, theme::glass_panel(0.06));
-        shimmer_band(ui, r, radius, time);
+        if animate {shimmer_band(ui, r, radius, time);}
     };
     let top = ui.cursor().top();
     for _ in 0..rows {
@@ -3673,7 +3678,7 @@ pub fn skeleton(ui: &mut Ui, time: f64, rows: usize, card: f32) {
         });
     }
     // The shimmer needs frames only while it's on screen, and 15 fps is plenty.
-    if ui.is_rect_visible(Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.cursor().top())) {
+    if animate && ui.is_rect_visible(Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.cursor().top())) {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
     }
 }

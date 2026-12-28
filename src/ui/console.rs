@@ -1,4 +1,6 @@
 //! Spatial primitives shared by the workspace, archive and player.
+pub(super) mod marks;
+pub(super) mod motion;
 use super::{Action, App, LibTab, Page, widgets};
 use crate::theme::{self, icon};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
@@ -124,17 +126,18 @@ pub(super) fn dock(app: &mut App, ui: &mut Ui) {
             rad,
             theme::lerp_color(theme::glass(0.08 * h), theme::text(), k),
         );
-        if k > 0.0 {
+        if active {
+            let y = motion::spring(ui.ctx(), id.with("nav"), i as f32, motion::LAYOUT);
             ui.painter()
-                .circle_filled(pos2(body.left(), center.y), 3.2 * k, a);
+                .circle_filled(pos2(body.left(), top + size * (y + 0.5)), 3., a);
         }
-        widgets::icon_at(
-            ui,
-            center,
-            g,
-            (size * 0.43).min(20.0),
-            theme::lerp_color(theme::text(), theme::on_text(), k),
-        );
+        let ink = theme::lerp_color(theme::text(), theme::on_text(), k);
+        let px = (size * 0.43).min(20.);
+        match i {
+            0 => marks::draw(ui, center, px, marks::Mark::Frequency, ink),
+            5 => marks::draw(ui, center, px, marks::Mark::Activity, ink),
+            _ => widgets::icon_at(ui, center, g, px, ink),
+        }
         if response.clicked() {
             app.actions.push(Action::Go(page));
         }
@@ -214,7 +217,7 @@ fn local_time() -> (i64, i64) {
 }
 pub(super) fn mast(ui: &mut Ui, accent: Color32) {
     let w = ui.available_width();
-    let px = (w * 0.061).clamp(26.0, 82.0);
+    let px = (w * 0.065).clamp(28.0, 48.0);
     let (r, _) = ui.allocate_exact_size(vec2(w, px * 1.42 + 34.0), Sense::hover());
     if !ui.is_rect_visible(r) {
         return;
@@ -244,13 +247,11 @@ pub(super) fn mast(ui: &mut Ui, accent: Color32) {
         w * 0.74,
     );
     if w > 480.0 {
-        let step = (w / 245.0).clamp(3.4, 6.2);
-        let x = r.right() - step * 25.0;
-        digits(
-            ui,
-            pos2(x, r.center().y - 3.0 * step),
-            &format!("{hh:02}:{mm:02}"),
-            step,
+        p.text(
+            r.right_center() + vec2(0., 8.),
+            Align2::RIGHT_CENTER,
+            format!("{hh:02}:{mm:02}"),
+            theme::signature((w * 0.041).clamp(24., 42.)),
             theme::text(),
         );
         ui.ctx()
@@ -265,21 +266,13 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
     }
     let w = ui.available_width();
     let count = home.chips.len() + 1;
-    let id = ui.scope_id().with("tuner");
+    let id = egui::Id::unique("discover-tuner");
     let active = home
         .chips
         .iter()
         .position(|c| c.selected)
         .map_or(0, |i| i + 1);
-    let selected = ui.ctx().animate_value_with_time(
-        id,
-        active as f32,
-        if theme::anim_off() {
-            0.0
-        } else {
-            0.22 * theme::speed()
-        },
-    );
+    let selected = motion::spring(ui.ctx(), id.with("station"), active as f32, motion::CONTROL);
     egui::ScrollArea::horizontal()
         .id_salt(id)
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -287,6 +280,8 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
             let step = (w / count as f32).max(86.0);
             let (r, _) = ui.allocate_exact_size(vec2(step * count as f32, 56.0), Sense::hover());
             let p = ui.painter();
+            let mut preview = None;
+            let mut tune = None;
             p.hline(
                 r.x_range(),
                 r.top() + 17.0,
@@ -299,7 +294,46 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
                 let name = chip.map_or(crate::tr!("signal-all"), |v| {
                     super::pages::browse_label(&v.title)
                 });
-                let b = hit(ui, rr, id.with(i), name).on_hover_text(name);
+                let b = widgets::named(ui.interact(rr, id.with(i), Sense::click_and_drag()), name)
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                widgets::focus_ring(ui, &b, rr, 3.);
+                if b.dragged() || b.drag_stopped() {
+                    let target = ui.input(|input| input.pointer.latest_pos()).map_or(i, |p| {
+                        (((p.x - r.left()) / step).floor() as usize).min(count - 1)
+                    });
+                    preview = Some(target);
+                    if b.drag_stopped() {
+                        tune = Some(target);
+                    }
+                }
+                if b.has_focus() {
+                    ui.memory_mut(|m| {
+                        m.set_focus_lock_filter(
+                            b.id,
+                            egui::EventFilter {
+                                horizontal_arrows: true,
+                                ..Default::default()
+                            },
+                        )
+                    });
+                    let next = ui.input_mut(|input| {
+                        let mut key = |k| input.consume_key(egui::Modifiers::NONE, k);
+                        if key(egui::Key::ArrowRight) {
+                            Some((i + 1).min(count - 1))
+                        } else if key(egui::Key::ArrowLeft) {
+                            Some(i.saturating_sub(1))
+                        } else if key(egui::Key::Home) {
+                            Some(0)
+                        } else if key(egui::Key::End) {
+                            Some(count - 1)
+                        } else {
+                            None
+                        }
+                    });
+                    if tune.is_none() {
+                        tune = next;
+                    }
+                }
                 for j in -4..4 {
                     let at = x + j as f32 * step / 8.0;
                     p.vline(
@@ -316,12 +350,22 @@ pub(super) fn tuner(app: &mut App, ui: &mut Ui) {
                 let g = widgets::galley(ui, name, theme::semibold(12.5), color, step - 5.0);
                 p.galley(pos2(x - g.size().x * 0.5, r.top() + 24.0), g, color);
                 if b.clicked() {
+                    tune = Some(i);
+                }
+            }
+            if let Some(i) = tune {
+                ui.memory_mut(|m| m.request_focus(id.with(i)));
+                ui.scroll_to_rect(
+                    Rect::from_min_size(r.min + vec2(step * i as f32, 0.), vec2(step, r.height())),
+                    None,
+                );
+                if i != active {
                     app.actions.push(Action::HomeChip(
-                        chip.filter(|c| !c.selected).and_then(|c| c.params.clone()),
+                        i.checked_sub(1).and_then(|k| home.chips[k].params.clone()),
                     ));
                 }
             }
-            let x = r.left() + (selected + 0.5) * step;
+            let x = r.left() + (preview.map_or(selected, |i| i as f32) + 0.5) * step;
             p.rect_filled(
                 Rect::from_center_size(pos2(x, r.top() + 10.0), vec2(4.0, 20.0)),
                 1.0,
@@ -349,7 +393,10 @@ pub(super) fn vinyl(ui: &Ui, c: Pos2, r: f32, accent: Color32, angle: f32) {
             let dir = Vec2::angled(turn + angle + j as f32 * 0.012);
             p.line_segment(
                 [c + dir * r * 0.4, c + dir * r * 0.975],
-                Stroke::new(1.4, Color32::from_white_alpha((17 - j.abs() as u8) * 2)),
+                Stroke::new(
+                    1.4,
+                    Color32::from_white_alpha((17 - j.unsigned_abs() as u8) * 2),
+                ),
             );
         }
     }
@@ -417,96 +464,231 @@ pub(super) fn idle(app: &mut App, ui: &Ui, r: Rect) {
     }
 }
 
-/// Extra commands remain available through the expanded transport.
+/// The transport morph uses two touching trapezoids at rest and two bars while playing.
+fn play_face(ui: &Ui, c: Pos2, r: f32, t: f32) {
+    let ink = theme::on_text();
+    let p = ui.painter();
+    let point = |x: f32, y: f32| c + vec2(x, y) * r;
+    for (l, r, h, k) in [
+        (
+            -0.29 - 0.04 * t,
+            0.12 - 0.23 * t,
+            0.42 - 0.04 * t,
+            0.21 + 0.17 * t,
+        ),
+        (0.12 - 0.01 * t, 0.53 - 0.2 * t, 0.21 + 0.17 * t, 0.38 * t),
+    ] {
+        p.add(egui::Shape::convex_polygon(
+            vec![point(l, -h), point(r, -k), point(r, k), point(l, h)],
+            ink,
+            Stroke::NONE,
+        ));
+    }
+}
+fn secondary(
+    ui: &Ui,
+    c: Pos2,
+    id: egui::Id,
+    g: char,
+    label: &str,
+    active: bool,
+    accent: Color32,
+) -> egui::Response {
+    let b = hit(ui, Rect::from_center_size(c, Vec2::splat(30.)), id, label).on_hover_text(label);
+    let h = theme::anim_bool(ui.ctx(), id.with("hover"), b.hovered(), motion::HOVER);
+    let press = theme::anim_bool(
+        ui.ctx(),
+        id.with("press"),
+        b.is_pointer_button_down_on(),
+        motion::PRESS,
+    );
+    let k = theme::anim_bool(ui.ctx(), id.with("active"), active, motion::CONTROL);
+    let ink = theme::lerp_color(
+        theme::lerp_color(theme::text_dim(), theme::text(), h),
+        accent,
+        k,
+    );
+    ui.painter().circle_filled(c, 14., theme::glass(h * 0.065));
+    let size = 16. + (h - 2. * press) * theme::motion_amount();
+    if g == icon::MONITOR_SPEAKER {
+        marks::draw(ui, c, size, marks::Mark::Output, ink);
+    } else {
+        widgets::icon_at(ui, c, g, size, ink);
+    }
+    b
+}
+fn shuffle(app: &mut App) {
+    app.actions
+        .push(Action::SetShuffleMode(if !app.queue.shuffled() {
+            super::ShuffleState::On
+        } else if app.smart_shuffle_enabled && !app.smart_shuffle {
+            super::ShuffleState::Smart
+        } else {
+            super::ShuffleState::Off
+        }));
+}
+fn song_title(ui: &Ui, rect: Rect, title: &str, hovered: bool, id: egui::Id) {
+    let font = theme::semibold(14.);
+    let ink = theme::text();
+    if !hovered || theme::anim_off() || theme::motion_amount() == 0. {
+        ui.data_mut(|d| d.remove::<f64>(id));
+        widgets::text_at(ui, rect.min, title, font, ink, rect.width());
+        return;
+    }
+    let g = ui.painter().layout_no_wrap(title.to_owned(), font, ink);
+    let extra = (g.size().x - rect.width()).max(0.);
+    let now = ui.input(|i| i.time);
+    let start = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(id, || now));
+    let x = (((now - start) as f32 - 0.85) * 35.).clamp(0., extra);
+    if x < extra {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(if now - start < 0.8 {
+                90
+            } else {
+                16
+            }));
+    }
+    ui.painter()
+        .with_clip_rect(rect)
+        .galley(rect.min - vec2(x, 0.), g, ink);
+}
+
 pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
     let Some(t) = app.current().cloned() else {
         return false;
     };
-    if r.width() < 720.0 || app.phone_plays() || app.tempo_on || app.buffering {
+    if r.width() < 560. || app.phone_plays() || app.tempo_on {
         return false;
     }
     let id = ui.scope_id().with("transport-deck");
-    let expanded = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    if expanded {
+    if ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
         super::shell::player_bar(app, ui, now);
-        let close = Rect::from_center_size(pos2(r.center().x, r.top() + 9.0), vec2(48.0, 16.0));
-        let b = hit(ui, close, id.with("less"), crate::tr!("signal-compact"));
+        let close = Rect::from_center_size(pos2(r.center().x, r.top() + 7.), vec2(48., 14.));
+        let b = hit(ui, close, id.with("less"), crate::tr!("signal-compact"))
+            .on_hover_text(crate::tr!("signal-compact"));
         ui.painter()
-            .rect_filled(close.shrink2(vec2(4.0, 6.0)), 2.0, theme::glass(0.38));
+            .rect_filled(close.shrink2(vec2(4., 5.)), 2., theme::glass(0.44));
         if b.clicked() {
             ui.data_mut(|d| d.insert_temp(id, false));
         }
         return true;
     }
+    let compact = app.compact_deck || r.width() < 714.;
+    let k = motion::spring(
+        ui.ctx(),
+        id.with("density"),
+        f32::from(compact),
+        motion::LAYOUT,
+    )
+    .clamp(0., 1.);
+    let r = r.with_min_y((r.bottom() - (72. - 16. * k)).max(r.top()));
     let a = app.accent_color();
     let mid = r.center();
-    let half = (r.width() * 0.2).clamp(146.0, 230.0);
-    let left = r.with_max_x(mid.x - half - 6.0);
+    let half = (r.width() * 0.20).clamp(116., 230.);
+    let left = r.with_max_x(mid.x - half - 6.);
     let center = r.with_min_x(mid.x - half).with_max_x(mid.x + half);
-    let right = r.with_min_x(mid.x + half + 6.0);
+    let right = r.with_min_x(mid.x + half + 6.);
     for area in [left, center, right] {
-        ui.painter().rect_filled(area, 18.0, material(true));
+        ui.painter().rect_filled(area, 10., material(false));
         ui.painter().rect_stroke(
             area,
-            18.0,
-            Stroke::new(1.0, theme::glass(0.16)),
+            10.,
+            Stroke::new(1., theme::glass(0.105)),
             egui::StrokeKind::Inside,
         );
     }
-    let song = hit(ui, left.shrink(3.0), id.with("song"), &t.title).on_hover_text(&t.title);
-    let art = Rect::from_center_size(left.left_center() + vec2(40.0, 0.0), Vec2::splat(56.0));
+    let heart = left.width() > 192.;
+    let song_area = left.with_max_x(left.right() - if heart { 40. } else { 0. });
+    let song = hit(ui, song_area.shrink(2.), id.with("song"), &t.title);
+    let side = 48. - 10. * k;
+    let art = Rect::from_center_size(
+        left.left_center() + vec2(side * 0.5 + 10., 0.),
+        Vec2::splat(side),
+    );
+    let stamp = ui.ctx().cumulative_frame_nr();
+    ui.data_mut(|d| d.insert_temp(egui::Id::unique("dock-art"), (stamp, art)));
     super::cover_fade::show(ui, "deck-song", &t, |ui, t| {
-        widgets::paint_song_cover_shown(
-            ui,
-            art,
-            t,
-            8.0,
-            (56.0 * ui.ctx().pixels_per_point()) as u32,
-        )
+        widgets::paint_song_cover_shown(ui, art, t, 5., (side * ui.ctx().pixels_per_point()) as u32)
     });
     if song.clicked() {
         app.actions.push(Action::OpenNowPlaying(!app.np_open));
     }
-    super::bar_swipe::swipe(app, ui.ctx(), left, "bar", None);
-    let at = left.left_center() + vec2(82.0, -21.0);
-    widgets::text_at(
+    super::bar_swipe::swipe(app, ui.ctx(), song_area, "bar", None);
+    let at = pos2(art.right() + 11., mid.y - 18.);
+    let width = song_area.right() - at.x - 6.;
+    song_title(
         ui,
-        at,
+        Rect::from_min_size(at, vec2(width, 20.)),
         &t.title,
-        theme::bold(15.0),
-        theme::text(),
-        left.width() - 98.0,
+        song.hovered(),
+        id.with(("title", &t.id)),
     );
     widgets::text_at(
         ui,
-        at + vec2(0.0, 23.0),
+        at + vec2(0., 20.),
         &t.artist_line(),
-        theme::regular(13.0),
+        theme::regular(12.),
         theme::text_dim(),
-        left.width() - 98.0,
+        width,
     );
-    let playing = app.playing();
-    if playing {
-        let pulse=if theme::anim_off(){0.0}else{(now as f32*3.0).sin()*theme::motion_amount()};
-        ui.painter().circle_filled(art.right_bottom()-vec2(7.0,7.0),6.0,Color32::BLACK);
-        ui.painter().circle_filled(art.right_bottom()-vec2(7.0,7.0),3.5+0.8*pulse,a);
+    let liked = app.heard_liked();
+    if heart {
+        let c = left.right_center() - vec2(23., 0.);
+        let label = if liked {
+            crate::tr!("ui-unlike")
+        } else {
+            crate::tr!("ui-like-song")
+        };
+        let b = hit(
+            ui,
+            Rect::from_center_size(c, Vec2::splat(32.)),
+            id.with("fav"),
+            label,
+        )
+        .on_hover_text(label);
+        let fill = motion::spring(
+            ui.ctx(),
+            b.id.with("fill"),
+            f32::from(liked),
+            motion::CONTROL,
+        );
+        widgets::heart(
+            ui,
+            c,
+            16. + 4. * fill * (1. - fill),
+            fill,
+            if b.hovered() {
+                theme::text()
+            } else {
+                theme::text_dim()
+            },
+            a,
+        );
+        if b.clicked()
+            && let Some(act) = app.heard_like_action(!liked)
+        {
+            app.actions.push(act);
+        }
     }
-    let y = mid.y - 9.0;
-    let k = half.min(175.0) / 3.1;
-    let shuffled = app.queue.shuffled();
-    let smart = app.smart_shuffle_enabled && !app.phone_plays();
+    let y = mid.y - 8.;
+    let gap = (half / 3.25).min(53.) - 3. * k;
+    let playing = app.playing();
     let repeat = app.queue.repeat;
-    let controls = [
-        (icon::SHUFFLE, crate::tr!("ui-shuffle"), shuffled),
+    for (i, (g, label, on)) in [
+        (
+            icon::SHUFFLE,
+            crate::tr!("ui-shuffle"),
+            app.queue.shuffled(),
+        ),
         (icon::SKIP_BACK, crate::tr!("ui-previous"), false),
         (
-            if playing { icon::PAUSE } else { icon::PLAY },
+            icon::PLAY,
             if playing {
                 crate::tr!("ui-pause")
             } else {
                 crate::tr!("ui-play")
             },
-            true,
+            playing,
         ),
         (icon::SKIP_FORWARD, crate::tr!("ui-next"), false),
         (
@@ -518,83 +700,208 @@ pub(super) fn deck(app: &mut App, ui: &mut Ui, r: Rect, now: f64) -> bool {
             crate::tr!("ui-repeat"),
             repeat != super::Repeat::Off,
         ),
-    ];
-    for (i, (g, label, active)) in controls.into_iter().enumerate() {
-        let c = pos2(mid.x + (i as f32 - 2.0) * k, y);
-        if round(
-            ui,
-            c,
-            if i == 2 { 46.0 } else { 36.0 },
-            g,
-            label,
-            id.with(i),
-            active,
-        ) {
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if compact && (i == 0 || i == 4) {
+            continue;
+        }
+        let c = pos2(mid.x + (i as f32 - 2.) * gap, y);
+        let b = if i == 2 {
+            let radius = 19. - 4. * k;
+            let b = hit(
+                ui,
+                Rect::from_center_size(c, Vec2::splat(radius * 2.)),
+                id.with(i),
+                label,
+            )
+            .on_hover_text(label);
+            let down = theme::anim_bool(
+                ui.ctx(),
+                id.with("down"),
+                b.is_pointer_button_down_on(),
+                motion::PRESS,
+            );
+            let radius = radius - 1.6 * down * theme::motion_amount();
+            ui.painter().circle_filled(c, radius, theme::text());
+            play_face(
+                ui,
+                c,
+                radius,
+                motion::spring(
+                    ui.ctx(),
+                    id.with("playing"),
+                    f32::from(playing),
+                    motion::CONTROL,
+                )
+                .clamp(0., 1.),
+            );
+            if app.buffering {
+                egui::Spinner::new()
+                    .size(radius * 2. + 4.)
+                    .color(a)
+                    .paint_at(ui, Rect::from_center_size(c, Vec2::splat(radius * 2. + 4.)));
+            }
+            b
+        } else {
+            secondary(ui, c, id.with(i), g, label, on, a)
+        };
+        if b.clicked() {
             match i {
-                0 => app.actions.push(Action::SetShuffleMode(if !shuffled {
-                    super::ShuffleState::On
-                } else if smart && !app.smart_shuffle {
-                    super::ShuffleState::Smart
-                } else {
-                    super::ShuffleState::Off
-                })),
+                0 => shuffle(app),
                 1 => app.prev(),
                 2 => app.actions.push(Action::TogglePlay),
                 3 => app.next(),
                 _ => app.queue.repeat = repeat.next(),
             }
         }
-        if i == 0 && smart && shuffled && app.smart_shuffle {
-            ui.painter().circle_filled(c + vec2(14.0, -14.0), 3.0, a);
+        if i == 0 && on && app.smart_shuffle {
+            ui.painter().circle_filled(c + vec2(10., -9.), 2., a);
         }
     }
     let times = super::nowplaying::song_times(app, &t);
+    let inset = if times.1 >= 3600. { 57. } else { 42. };
     let line = Rect::from_center_size(
-        pos2(mid.x, r.bottom() - 13.0),
-        vec2(center.width() - 112.0, 18.0),
+        pos2(mid.x, r.bottom() - 11. + k),
+        vec2(center.width() - 2. * inset, 16.),
     );
     super::nowplaying::seek_line(app, ui, line, id.with("seek"), times, a);
     for (x, sec) in [
-        (center.left() + 29.0, times.0),
-        (center.right() - 29.0, times.1),
+        (center.left() + inset * 0.5, times.0),
+        (center.right() - inset * 0.5, times.1),
     ] {
         ui.painter().text(
             pos2(x, line.center().y),
             Align2::CENTER_CENTER,
             super::fmt_time(sec as u32),
-            FontId::monospace(10.0),
+            FontId::monospace(10.5),
             theme::text_dim(),
         );
     }
-    let start = right.left() + 40.0;
-    super::instrument::dial(app, ui, pos2(start, mid.y));
-    let gap = ((right.width() - 80.0) / 3.0).min(62.0);
-    for (i, (glyph, label)) in [
-        (icon::LIST_MUSIC, crate::tr!("ui-queue")),
-        (icon::HEADPHONES, crate::tr!("signal-station")),
-        (icon::ELLIPSIS_VERTICAL, crate::tr!("signal-controls")),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        if round(
+    super::instrument::volume_dial(
+        app,
+        ui,
+        right.left_center() + vec2(38. - 6. * k, 0.),
+        25. - 4. * k,
+    );
+    let gap = ((right.width() - 70.) / if compact { 2. } else { 4. }).clamp(31., 48.);
+    let end = right.right_center() - vec2(23., 0.);
+    let output = secondary(
+        ui,
+        end - vec2(gap, 0.),
+        id.with("device"),
+        icon::MONITOR_SPEAKER,
+        crate::tr!("settings-output-device"),
+        app.destination.kind().is_some(),
+        a,
+    );
+    super::pages::play_on_menu(
+        app,
+        output.clicked(),
+        widgets::menu_popup(&output).align(egui::RectAlign::TOP_END),
+        320.,
+    );
+    if !compact {
+        if secondary(
             ui,
-            pos2(right.right() - gap * (2.5 - i as f32), mid.y),
-            36.0,
-            glyph,
-            label,
-            id.with(("extra", i)),
-            i == 0 && app.queue_open,
-        ) {
-            match i {
-                0 => app.toggle_queue(),
-                1 => app.actions.push(Action::OpenNowPlaying(!app.np_open)),
-                _ => {
-                    ui.data_mut(|d| d.insert_temp(id, true));
-                }
-            }
+            end - vec2(3. * gap, 0.),
+            id.with("queue"),
+            icon::LIST_MUSIC,
+            crate::tr!("ui-queue"),
+            app.queue_shown(),
+            a,
+        )
+        .clicked()
+        {
+            app.toggle_queue();
+        }
+        if secondary(
+            ui,
+            end - vec2(2. * gap, 0.),
+            id.with("lyrics"),
+            icon::MIC_VOCAL,
+            crate::tr!("settings-lyrics"),
+            app.np_open && app.np_tab == super::NpTab::Lyrics,
+            a,
+        )
+        .clicked()
+        {
+            app.toggle_lyrics();
         }
     }
+    let more = secondary(
+        ui,
+        end,
+        id.with("more"),
+        icon::ELLIPSIS_VERTICAL,
+        crate::tr!("signal-controls"),
+        false,
+        a,
+    );
+    widgets::menu_popup(&more)
+        .align(egui::RectAlign::TOP_END)
+        .show(|ui| {
+            widgets::menu_body(ui, 210.);
+            if compact {
+                if widgets::menu_choice(ui, crate::tr!("ui-shuffle"), app.queue.shuffled()) {
+                    shuffle(app);
+                }
+                if widgets::menu_action(
+                    ui,
+                    Some(if repeat == super::Repeat::One {
+                        icon::REPEAT_1
+                    } else {
+                        icon::REPEAT
+                    }),
+                    crate::tr!("ui-repeat"),
+                ) {
+                    app.queue.repeat = repeat.next();
+                }
+                if widgets::menu_action(ui, Some(icon::LIST_MUSIC), crate::tr!("ui-queue")) {
+                    app.toggle_queue();
+                }
+                if widgets::menu_action(ui, Some(icon::MIC_VOCAL), crate::tr!("settings-lyrics")) {
+                    app.toggle_lyrics();
+                }
+            }
+            ui.horizontal(|ui| {
+                let (box_r, _) = ui.allocate_exact_size(Vec2::splat(19.), Sense::hover());
+                marks::draw(
+                    ui,
+                    box_r.center(),
+                    17.,
+                    marks::Mark::Dial,
+                    theme::text_dim(),
+                );
+                let mut v = app.audio.volume();
+                if ui
+                    .add(
+                        egui::Slider::new(&mut v, 0.0..=1.0)
+                            .text(crate::tr!("ui-volume"))
+                            .show_value(false),
+                    )
+                    .changed()
+                {
+                    app.audio.set_volume(v);
+                }
+            });
+            if widgets::menu_action(
+                ui,
+                Some(icon::PICTURE_IN_PICTURE),
+                crate::tr!("ui-mini-shortcut"),
+            ) {
+                app.actions.push(Action::Mini(true));
+            }
+            if widgets::menu_choice(ui, crate::tr!("signal-ultra"), app.compact_deck) {
+                app.compact_deck = !app.compact_deck;
+            }
+            if widgets::menu_action(ui, Some(icon::HEADPHONES), crate::tr!("signal-advanced")) {
+                ui.data_mut(|d| d.insert_temp(id, true));
+            }
+            widgets::menu_divider(ui);
+            widgets::song_menu(ui, &t, None, liked, None, None, &mut app.actions);
+        });
     true
 }
 
