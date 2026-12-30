@@ -9,6 +9,7 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 pkg=$stage/$name
 mkdir -p "$pkg/licenses" "$pkg/docs" "$pkg/assets"
+sed -n '/^version = "/{s/^version = "//;s/"$//;p;q;}' Cargo.toml >"$pkg/VERSION"
 install -m755 "$bin" "$pkg/ytm-rs"
 install -m755 linux/{iso-phase,render.sh,update.sh} "$pkg"
 cp assets/iso-phase/png/256.png "$pkg/icon.png"

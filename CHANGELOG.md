@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.1 — Discord and automatic updates
+
+- Send ISO PHASE explicitly as the default Discord activity name. Keep custom names, track details, and artwork.
+- Check for new stable versions in the background on managed Linux installs. Choose automatic updates in Settings or use `iso-phase --auto-update on|off|status`.
+- Pin downloads to a release tag, verify its archive before switching and keep the previous installation available. Live checkouts can opt into a separate release cache.
+
 ## 3.1.0 — CHROMA
 
 - Seek with Precision Orbit. Drag around the 60 ticks to preview a timestamp and release to jump. The center button controls playback independently.

@@ -12,11 +12,8 @@ case "${1:-}" in
         echo "  --software   Use Mesa software rendering to recover a blank window"
         echo "  --system     Use the desktop graphics defaults"
         echo "  Ctrl+K       Find Studio lyrics, CHROMA or Horizon inside the app"
-        if [ "$player" = ./ytm-rs ]; then
-            echo "  --update     Install the latest GitHub release"
-        else
-            echo "  Live build   Run git pull --ff-only in the ISO PHASE checkout to update"
-        fi
+        echo "  --update     Check for a stable release and install it for the next start"
+        echo "  --auto-update on|off|status   Manage daily background checks"
         exit 0 ;;
 esac
 set -- "$player" "$@"

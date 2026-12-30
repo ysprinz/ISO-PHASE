@@ -1857,7 +1857,7 @@ impl App {
             language,
             updater: None,
             storage: Default::default(),
-            auto_update: get("auto_update").is_none_or(|v| v == "1"),
+            auto_update: crate::update::launcher_auto_update().unwrap_or_else(|| get("auto_update").is_none_or(|v| v == "1")),
             update_nightly: crate::update::launch_nightly(
                 get("update_channel").as_deref(),
                 get("last_version").as_deref(),

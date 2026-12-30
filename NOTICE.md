@@ -42,3 +42,5 @@ The seven SIGNAL SVG marks and equivalent native polylines are original addition
 
 
 On 2026-12-28 ISO PHASE v3.0 changed the visual identity, player layout, desktop integrations, startup and appearance preferences. The new application mark, six studies and lockup are original vector drawings included under the project license. Earlier release names above identify historical changes.
+
+ISO PHASE 3.1.1 changes the Discord activity defaults and the Linux release and live update launchers. The original Aeri credits and license terms remain in effect.

@@ -1,10 +1,10 @@
 <img src="assets/iso-phase/app.svg" width="88" alt="ISO PHASE logo">
 
-# ISO PHASE 3.1 · CHROMA
+# ISO PHASE 3.1.1 · CHROMA
 
 A native Rust music player for Linux. Browse your library with a compact player on screen, expand it for precise control, or open Studio for synchronized lyrics.
 
-[Download for Linux x86-64](https://github.com/ysprinz/ISO-PHASE/releases/latest) · [Release notes](https://github.com/ysprinz/ISO-PHASE/releases/tag/v3.1.0) · [Report an issue](https://github.com/ysprinz/ISO-PHASE/issues)
+[Download for Linux x86-64](https://github.com/ysprinz/ISO-PHASE/releases/latest) · [Release notes](https://github.com/ysprinz/ISO-PHASE/releases/tag/v3.1.1) · [Report an issue](https://github.com/ysprinz/ISO-PHASE/issues)
 
 ![Discover with CHROMA resting above the library](docs/images/discover.webp)
 
@@ -28,6 +28,16 @@ Close the player before changing versions. The build uses GTK 3, WebKitGTK 4.1, 
 
 ```sh
 ~/.local/bin/iso-phase --update
+```
+
+Starting with 3.1.1, managed installs check GitHub for a stable update on launch at most once a day. Existing 3.1.0 users need the manual command above once. An update is verified and staged in the background for the next launch. Playback continues during the download. The last installed build stays in place if a download or checksum check fails.
+
+Use **Settings → Updates** or these commands.
+
+```sh
+iso-phase --auto-update status
+iso-phase --auto-update off
+iso-phase --auto-update on
 ```
 
 **First install or moving from a portable copy?** Download and review the [installer](https://github.com/ysprinz/ISO-PHASE/releases/latest/download/update.sh), then run it as your normal user.
@@ -58,7 +68,7 @@ CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --config 'profile.dev.package."*"
 gtk-launch io.github.ysprinz.IsoPhase
 ```
 
-Keep the checkout in place. While ISO PHASE is running, saved changes under `src`, `assets`, `locales` and `site/badge`, or to the Cargo manifests and build script, trigger a locked offline build. New code runs automatically after a successful build. The app waits for playback to pause before closing and reopening. A failed build leaves the previous version running. Only use this mode with source you trust. No remote polling or automatic Git pushes occur.
+Keep the checkout in place. While ISO PHASE is running, saved changes under `src`, `assets`, `locales` and `site/badge`, or to the Cargo manifests and build script, trigger a locked offline build. New code runs automatically after a successful build. The app waits for playback to pause before closing and reopening. A failed build leaves the previous version running. Only use this mode with source you trust. Live checkouts default to local builds. Opt in with `iso-phase --auto-update on` to stage stable binaries in a separate cache for the next launch. A source edit switches back to the local build. No automated Git pulls or pushes occur.
 
 The launcher and desktop entry are installed for the current user. The log is under `$XDG_CACHE_HOME/signal-frequency/build.log` (normally `~/.cache/signal-frequency/build.log`). Settings live under `$XDG_DATA_HOME/signal-frequency`. The default is software rendering for compatibility with hybrid graphics desktops.
 

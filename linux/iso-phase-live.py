@@ -4,7 +4,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import shlex
+import re
 import shutil
 import subprocess
 import sys
@@ -91,25 +91,63 @@ def place_window(child):
         return
 
 
+def updater(version):
+    manifest = (ROOT / "Cargo.toml").read_text()
+    number = re.search(r'^version = "([0-9.]+)"', manifest, re.MULTILINE).group(1)
+    return ["bash", str(ROOT / "linux/update.sh"), "--live", version, number]
+
+
+def clean_checkout():
+    """Do not let automatic releases take precedence over local development."""
+    try:
+        return not subprocess.check_output(
+            ["git", "status", "--porcelain", "--", "src", "assets", "locales", "site/badge",
+             "vendor", "Cargo.toml", "Cargo.lock", "build.rs"],
+            cwd=ROOT, timeout=3, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def staged_player(version):
+    # A staged binary only belongs to the exact source snapshot it was requested for.
+    try:
+        folder = (CACHE / "releases/current").resolve(strict=True)
+        if (folder / "source").read_text().strip() == version and os.access(folder / "ytm-rs", os.X_OK):
+            return folder / "ytm-rs"
+    except OSError:
+        pass
+    return APP
+
+
 def main():
-    command = ["/bin/sh", str(ROOT / "linux/render.sh"), str(APP), *sys.argv[1:]]
-    if sys.argv[1:2] in (["--help"], ["-h"]):
+    source = revision()
+    args = sys.argv[1:]
+    if args[:1] in (["--update"], ["--auto-update"]):
+        cmd = updater(source) + (args[1:] if args[0] == "--update" else args)
+        os.execvp(cmd[0], cmd)
+    command = ["/bin/sh", str(ROOT / "linux/render.sh"), str(staged_player(source)), *args]
+    if args[:1] in (["--help"], ["-h"]):
         os.execv(command[0], command)
-    if sys.argv[1:] == ["--update"]:
-        print(f"Live checkout: git -C {shlex.quote(str(ROOT))} pull --ff-only")
-        return
     os.umask(0o077)
     CACHE.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
     if sys.argv[1:] == ["--install-built"]:
         install(revision())
         return
-    env = dict(os.environ, SIGNAL_FREQUENCY="1", YTM_DATA_DIR=str(DATA))
+    env = dict(os.environ, SIGNAL_FREQUENCY="1", ISO_PHASE_UPDATES="live", YTM_DATA_DIR=str(DATA))
     lock = (CACHE / "watch.lock").open("a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         os.execve(command[0], command, env)
+    config = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "iso-phase/live/auto-update"
+    if config.is_file() and clean_checkout():
+        try:
+            with (CACHE / "update.log").open("a") as log:
+                subprocess.Popen(updater(source) + ["--background"], stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        except OSError:
+            pass  # A missing update tool must never block playback.
     last = STAMP.read_text() if STAMP.exists() else ""
     if not APP.exists():
         last = revision()
@@ -134,6 +172,7 @@ def main():
                     continue
                 last = current
                 if build(current) and child.poll() is None:
+                    command[2] = str(APP)
                     marker.touch()
             if not marker.exists() or child.returncode != 0:
                 return

@@ -854,6 +854,7 @@ settings-update-rate-limited = { $minutes ->
 settings-version = Version { $version }.
 settings-automatic-updates-desc-packaged = Check for new versions and tell you when one is out.
 settings-automatic-updates-desc = Download new versions in the background and install them when you close the app.
+settings-iso-updates-desc = Check GitHub at launch once a day. Stable releases take effect next time you open the player.
 settings-automatic-updates = Automatic updates
 settings-update-channel = Update channel
 settings-nightly = Nightly

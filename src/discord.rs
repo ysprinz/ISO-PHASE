@@ -14,12 +14,11 @@ use discord_rich_presence::activity::{Activity, ActivityType, Assets, Button, St
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
 
-/// Application ID from the Discord Developer Portal. Its name is what Discord shows
-/// as "Listening to <name>" in the profile card.
+/// Discord IPC application identity. The activity supplies its own display name.
 const CLIENT_ID: &str = "1521756469433991299";
 
-/// That application's name, unless the listener gives another.
-pub const APP_NAME: &str = "Youtube Music";
+/// Default for both the card preview and the outgoing Rich Presence payload.
+pub const APP_NAME: &str = "ISO PHASE";
 
 /// The app's icon, from its website: the example song's artwork in Settings' preview.
 pub const ICON: &str = "https://aerimusic.app/icon-192.png";
@@ -59,8 +58,8 @@ impl Show {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
-    Name,
     #[default]
+    Name,
     Line1,
     Line2,
     /// Lines 1 and 2 together. Discord's member list has room for one field, so they
@@ -178,7 +177,7 @@ impl Default for Prefs {
             when_paused: false,
             hide_details: false,
             app_name: String::new(),
-            status: Status::Line1,
+            status: Status::Name,
             lines: [Show::Title, Show::Artist, Show::Album],
             art: true,
             badge: BadgeShows::Nothing,
@@ -471,9 +470,7 @@ fn activity(c: &Card) -> Activity<'_> {
         Status::Line1 | Status::Both => StatusDisplayType::Details,
         Status::Line2 => StatusDisplayType::State,
     });
-    if let Some(name) = &c.name {
-        a = a.name(field(name));
-    }
+    a = a.name(field(c.name()));
     if let Some(l) = &c.lines[0] {
         a = a.details(field(&l.text));
         if let Some(u) = &l.url {
@@ -556,14 +553,19 @@ mod tests {
     }
 
     #[test]
-    fn defaults_keep_the_old_card() {
+    fn defaults_send_iso_phase_and_keep_song_details() {
         let c = Card::new(&song(), &Prefs::default());
         assert_eq!(c.lines[0], Some(Line { text: "Believer".into(), url: Some(SONG_URL.into()) }));
         assert_eq!(c.lines[1], Some(Line { text: "Imagine Dragons".into(), url: None }));
         assert_eq!(c.lines[2].as_ref().map(|l| l.text.as_str()), Some("Evolve"));
         assert_eq!(c.times, Some((1000, Some(200_000))));
         assert_eq!(c.buttons, vec![("Listen on YouTube Music", SONG_URL.to_owned())]);
-        assert_eq!(c.status_text(), "Believer");
+        assert_eq!(c.status_text(), "ISO PHASE");
+        let a = serde_json::to_value(activity(&c)).unwrap();
+        assert_eq!(a["name"], "ISO PHASE");
+        assert_eq!(a["status_display_type"], 0);
+        assert_eq!(a["details"], "Believer");
+        assert_eq!(a["state"], "Imagine Dragons");
         assert_eq!(c.name(), APP_NAME);
     }
 
@@ -621,6 +623,7 @@ mod tests {
         let c = Card::new(&song(), &prefs);
         assert_eq!(c, Card { name: Some("Music".into()), status: Status::Name, ..Default::default() });
         assert_eq!(c.status_text(), "Music");
+        assert_eq!(serde_json::to_value(activity(&c)).unwrap()["name"], "Music");
     }
 
     #[test]
@@ -768,7 +771,7 @@ mod tests {
 
     #[test]
     fn empty_status_line_falls_back_to_the_name() {
-        let prefs = Prefs { lines: [Show::Nothing, Show::Artist, Show::Album], ..Prefs::default() };
+        let prefs = Prefs { status: Status::Line1, lines: [Show::Nothing, Show::Artist, Show::Album], ..Prefs::default() };
         let c = Card::new(&song(), &prefs);
         assert_eq!((c.status, c.status_text()), (Status::Name, APP_NAME));
     }

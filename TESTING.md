@@ -1,5 +1,11 @@
 # ISO PHASE validation
 
+## 3.1.1 · Linux updates
+
+Run `bash linux/test-updater.sh` for isolated installer and launcher checks. The test supplies a local release feed, simulates a version change and checks the daily limit, disabled updates, downgrade protection, failure recovery and live source selection. The deliberate checksum failure must leave the current version unchanged.
+
+Run `cargo test --locked discord::tests` for the activity payload tests. These check the outgoing data, including custom names. The actual display also depends on the Discord client.
+
 ## 3.1.0 · CHROMA
 
 The 3.1.0 Linux x86-64 release was built offline with the committed lockfile. The optimized build was exercised at 1440 × 900 and 760 × 540 on an isolated Weston desktop with a muted test profile. Screenshots in the README show this build with illustrative data. The checks covered Discover, sidebar expansion, CHROMA, Horizon, the queue, Studio and window resizing.

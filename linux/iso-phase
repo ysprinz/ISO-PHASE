@@ -1,9 +1,17 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$(readlink -f "$0")")"
+cd -P "$(dirname "$(readlink -f "$0")")"
 if [ "${1:-}" = --update ]; then
     shift
     exec bash ./update.sh "$@"
+fi
+if [ "${1:-}" = --auto-update ]; then
+    exec bash ./update.sh "$@"
+fi
+root=${XDG_DATA_HOME:-"$HOME/.local/share"}/iso-phase-releases
+if [ -L "$root/current" ] && [ "$(readlink -f "$root/current")" = "$PWD" ] && [ "${1:-}" != --help ] && [ "${1:-}" != -h ]; then
+    export ISO_PHASE_UPDATES=release
+    bash ./update.sh --background </dev/null >"$root/update.log" 2>&1 &
 fi
 export SIGNAL_FREQUENCY=1
 data=${XDG_DATA_HOME:-"$HOME/.local/share"}

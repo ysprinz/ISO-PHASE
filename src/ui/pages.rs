@@ -5530,11 +5530,14 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
 /// Settings › Updates.
 fn settings_updates(app: &mut App, ui: &mut Ui) {
     let state = app.updater.as_ref().map(|u| u.state());
-    let installed = super::updatable();
+    let launcher = crate::update::launcher_setting();
+    let installed = launcher.is_none() && super::updatable();
     let (mut check, mut restart, mut channel) = (false, false, None);
     settings_section(ui, tr!("settings-updates"), None, None, |ui| {
         use crate::update::State;
-        let status = if !installed {
+        let status = if launcher.is_some() {
+            format!("ISO PHASE {} · iso-phase --update", crate::update::current_version())
+        } else if !installed {
             tr!("settings-updates-dev-build").to_owned()
         } else {
             match &state {
@@ -5551,17 +5554,27 @@ fn settings_updates(app: &mut App, ui: &mut Ui) {
                 _ => tr!("settings-version", version = crate::update::current_version()),
             }
         };
-        let auto_desc = if crate::update::packaged() {
+        let auto_desc = if launcher.is_some() {
+            tr!("settings-iso-updates-desc")
+        } else if crate::update::packaged() {
             tr!("settings-automatic-updates-desc-packaged")
         } else {
             tr!("settings-automatic-updates-desc")
         };
         setting_row(ui, tr!("settings-automatic-updates"), Some(auto_desc), |ui| {
-            ui.add_enabled_ui(installed, |ui| toggle(ui, &mut app.auto_update, tr!("settings-automatic-updates")));
+            let before = app.auto_update;
+            ui.add_enabled_ui(installed || launcher.is_some(), |ui| toggle(ui, &mut app.auto_update, tr!("settings-automatic-updates")));
+            if before != app.auto_update && let Some((path, _)) = &launcher {
+                let value = if app.auto_update { "on\n" } else { "off\n" };
+                if let Err(err) = crate::cache::write_atomic(path, value.as_bytes()) {
+                    app.auto_update = before;
+                    app.toast(tr!("settings-update-failed", error = err.to_string()));
+                }
+            }
         });
         divider(ui);
         // A Flatpak gets whichever version Flatpak gives it: there's no channel to pick.
-        if !crate::update::flatpak() {
+        if launcher.is_none() && !crate::update::flatpak() {
             let desc = tr!("extra-channel-release-desc");
             setting_row(ui, tr!("settings-update-channel"), Some(desc), |ui| {
                 ui.add_enabled_ui(installed, |ui| {

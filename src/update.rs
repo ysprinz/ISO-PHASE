@@ -108,6 +108,27 @@ pub struct Updater {
 /// What a nightly's version has between the base version and its build number.
 const NIGHTLY: &str = "-nightly.";
 
+/// Managed Linux launchers own archive verification and the atomic version switch.
+/// Their preference is shared by Settings and the CLI, separate from legacy installers.
+pub(crate) fn launcher_setting() -> Option<(PathBuf, bool)> {
+    let mode = std::env::var("ISO_PHASE_UPDATES").ok()?;
+    let mut dir = directories::BaseDirs::new()?.config_dir().join("iso-phase");
+    match mode.as_str() {
+        "live" => dir.push("live"),
+        "release" => {}
+        _ => return None,
+    }
+    Some((dir.join("auto-update"), mode == "release"))
+}
+
+pub(crate) fn launcher_auto_update() -> Option<bool> {
+    let (path, default) = launcher_setting()?;
+    Some(match std::fs::read_to_string(path) {
+        Ok(value) => value.trim() == "on",
+        Err(e) => default && e.kind() == std::io::ErrorKind::NotFound,
+    })
+}
+
 /// The version this was built as: the release workflow's (`YTM_VERSION`), which for a
 /// nightly is the version it leads up to with its build number
 /// (`0.4.1-nightly.20261126` from Cargo.toml's 0.4.0), or Cargo.toml's.
